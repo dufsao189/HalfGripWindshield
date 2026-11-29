@@ -35,9 +35,7 @@ namespace WindshieldFramework
 		}
 
 		/// <summary>
-		/// Makes the material, once per kind of race (day or night). It is a copy of the game's own glass material when there is
-		/// one: that is already see-through and drawn in the right order, so only its picture changes. Without one, a plain
-		/// see-through sprite material.
+		/// Makes the material, once per kind of race (day or night): a see-through sprite material with the framework's texture.
 		/// </summary>
 		public static void Prepare(Material gameGlass, bool night)
 		{
@@ -54,24 +52,12 @@ namespace WindshieldFramework
 			materialNight = night;
 			materialOpacity = opacity;
 			Texture2D tex = Texture(night);
-			if (gameGlass != null)
+			// A plain see-through sprite material. Not a copy of the game's glass: that uses its own shader (GMTK/Glass Shatter),
+			// which ignores our texture and draws the panes all but invisible.
+			material = new Material(Shader.Find("Sprites/Default")) { name = "Windshield glass", hideFlags = HideFlags.HideAndDontSave, renderQueue = 3000 };
+			if (Mod.DumpInfo.Value)
 			{
-				material = new Material(gameGlass) { name = "Windshield glass", hideFlags = HideFlags.HideAndDontSave };
-				foreach (string c in new[] { "_BaseColor", "_Color" })
-				{
-					if (material.HasProperty(c))
-					{
-						material.SetColor(c, Color.white);
-					}
-				}
-				if (Mod.DumpInfo.Value)
-				{
-					Mod.Log.LogInfo($"Windshield: glass drawn with the game's '{gameGlass.name}' ({gameGlass.shader.name}) and the framework's texture{(night ? ", night" : "")}");
-				}
-			}
-			else
-			{
-				material = new Material(Shader.Find("Sprites/Default")) { name = "Windshield glass", hideFlags = HideFlags.HideAndDontSave, renderQueue = 3000 };
+				Mod.Log.LogInfo($"Windshield: glass drawn with the framework's texture{(night ? ", night" : "")} (the game's is '{(gameGlass ? gameGlass.shader.name : "none")}')");
 			}
 			SetTexture(material, tex);
 		}
