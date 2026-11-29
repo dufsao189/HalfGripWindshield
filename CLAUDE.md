@@ -1,14 +1,13 @@
 # CLAUDE.md
 
-Windshield Framework: a HalfGripTools source mod (id `windshield`) for Half Grip Demo. Breakable, windable player car glass, and an API for other mods' throwables. `Windshield/` is the folder players install into `BepInEx/HalfGripMods/`. GitHub repo name `HalfGripWindshieldFramework` (title "Half Grip Windshield Framework"); not published yet.
+Windshield Framework (mod id `windshield`): a HalfGripTools source mod for Half Grip Demo. Breakable, windable glass on the player's car, and an API for other mods' throwables. The game compiles `Windshield/src/*.cs` at startup (C# 10, no DLL shipped). `Windshield/` is the folder players install.
 
-- Compile check: `dotnet build tools/Check.csproj`. Test: copy `Windshield/` into the game, read `BepInEx/LogOutput.log` (`Windshield:` lines).
-- The public API is `WindshieldFramework.Api` (Throwing.cs). Client mods cannot compile against it (HalfGripTools references only game/BepInEx/HalfGripTools DLLs), so they use `shim/WindshieldShim.cs` by reflection. Keep every API signature to game/Unity/.NET types. Changing a signature: bump `Api.Version` and the shim's `ApiVersion` together, and update every client's copy (RCXD has one).
-- Stock glass meshes are not readable: their triangles are baked in `BakedGlass.cs` by `tools/bake_glass.py` (UnityPy). Re-run after a game update that changes the car models.
-- Pane split rule (`GlassMesh.Split`): |normal.x| > 0.6 is a side; touching triangles form a window; the front-most group per side is the front door's. Checked on both stock glass meshes: 6 panes each.
-- Design decisions from the user: any shot breaks glass, the windshield included; only the driver breaking their own glass costs HP (flat 5), never anything else, so damage cannot stack. Rear window throws: both the over-the-shoulder toss and the mirror drop.
-- Cranks: a 3D model (world layer) in the door card's printed-lever recess (baked in DoorCards.cs by tools/bake_doors.py, keyed by interior mesh Cube.009 vertex count: 384 InteriorCar1, 290 InteriorCar2), with a patch in the door's own material over the printed lever. The grabbable is an invisible interior handle re-placed and re-sized over it every LateUpdate (the game lerps both cameras' FOV with speed). Never anchor cockpit things to the screen.
-- Panes use GlassLook's procedural texture (Sprites/Default, planar UVs per pane) unless GlassTexture is off; the game's glass material is nearly invisible.
+- Compile check: `dotnet build tools/Check.csproj` (example: `tools/CheckExample.csproj`). Test: copy `Windshield/` into `BepInEx/HalfGripMods/`, read `Windshield:` lines in `BepInEx/LogOutput.log`.
+- Public API: `WindshieldFramework.Api` (Throwing.cs), reached by clients through `shim/WindshieldShim.cs` by reflection (mods can't reference each other). Signatures: game/Unity/.NET types only. Changing one: bump `Api.Version` and the shim's `ApiVersion` together, and update the shim copies in `examples/SodaCan` and RCXD. Document API changes in docs/MODDING.md.
+- Baked data (game meshes aren't readable): glass triangles in `BakedGlass.cs` (`tools/bake_glass.py`), door crank spots in `DoorCards.cs` (`tools/bake_doors.py`), both with UnityPy. Re-bake after a game update that changes car models.
+- Cockpit (InteriorCamera) and world (fpvCamera) cameras render at different sizes: convert through viewport space, never pixels. The game lerps FOV with speed: never anchor to the screen.
+- The game's CameraSwitch hides the glass in cockpit view; panes ignore that on purpose.
+- User decisions: any shot breaks glass (windshield too); only the driver breaking their own glass costs HP (flat 5); rear window throws by toss and by mirror.
 - Do nothing while `Net.InRoom`.
-- The cockpit (InteriorCamera) and world (fpvCamera) cameras render at different sizes: pass points between them in viewport space, never screen pixels.
-- The game's CameraSwitch disables the glass renderers in the cockpit view; the panes ignore that and stay visible (user-tested 0.1.2: glass, cranks and winding all good).
+- `examples/SodaCan/mod.example.json` must not be named `mod.json`: the HalfGripMods installer would offer it as a mod (it scans 3 folders deep).
+- Release: bump `Windshield/mod.json` version, push `main`, zip `Windshield/` as `Windshield-<ver>.zip` (folder at the top level, built with Python zipfile), `gh release create v<ver> --latest`. The installer downloads the latest release's tag, not `main`.

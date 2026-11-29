@@ -1,3 +1,5 @@
+"""Bakes Windshield/src/DoorCards.cs data: where each interior's door cards print their window lever, in car-body space.
+Run: python bake_doors.py "<Half Grip Demo folder>"   (needs UnityPy, numpy). Prints the Door(...) lines to paste into DoorCards.cs."""
 import UnityPy, sys, numpy as np
 from UnityPy.helpers.MeshHelper import MeshHandler
 d=sys.argv[1]

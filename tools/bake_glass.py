@@ -1,3 +1,5 @@
+"""Bakes Windshield/src/BakedGlass.cs: the triangles of the game's glass meshes, which are not readable at runtime.
+Run: python bake_glass.py "<Half Grip Demo folder>" Windshield/src/BakedGlass.cs   (needs UnityPy, numpy)."""
 import UnityPy, sys, numpy as np
 from UnityPy.helpers.MeshHelper import MeshHandler
 d=sys.argv[1]; out=sys.argv[2]
