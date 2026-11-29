@@ -6,6 +6,8 @@ Windshield Framework (mod id `windshield`): a HalfGripTools source mod for Half 
 - Public API: `WindshieldFramework.Api` (Throwing.cs), reached by clients through `shim/WindshieldShim.cs` by reflection (mods can't reference each other). Signatures: game/Unity/.NET types only. Changing one: bump `Api.Version` and the shim's `ApiVersion` together, and update the shim copies in `examples/SodaCan` and RCXD. Document API changes in docs/MODDING.md.
 - Baked data (game meshes aren't readable): glass triangles in `BakedGlass.cs` (`tools/bake_glass.py`), door crank spots in `DoorCards.cs` (`tools/bake_doors.py`), both with UnityPy. Re-bake after a game update that changes car models.
 - Cockpit (InteriorCamera) and world (fpvCamera) cameras render at different sizes: convert through viewport space, never pixels. The game lerps FOV with speed: never anchor to the screen.
+- Wipers (Wipers.cs): the windshield pane draws its own live copy of GlassLook's texture (water film, droplets, wiped arcs), redrawn at 20 Hz. Weather from WeatherController.activeProfile (rain/snow = wet, headlightsActive = night).
+- Config defaults: BepInEx keeps old values, so a changed default needs a migration in Mod.Load (see GlassOpacity 0.67 → 0.54).
 - The game's CameraSwitch hides the glass in cockpit view; panes ignore that on purpose.
 - User decisions: any shot breaks glass (windshield too); only the driver breaking their own glass costs HP (flat 5); rear window throws by toss and by mirror.
 - Do nothing while `Net.InRoom`.

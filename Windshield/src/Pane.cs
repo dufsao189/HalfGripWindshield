@@ -113,6 +113,7 @@ namespace WindshieldFramework
 				sillA = car[lowA].y;
 			}
 
+			Basis();
 			if (GlassLook.Enabled)
 			{
 				// The framework's own glass: its texture laid flat across the pane, edge to edge.
@@ -140,30 +141,61 @@ namespace WindshieldFramework
 			renderer.sharedMaterials = materials;
 		}
 
-		// Each corner's place across the pane (0 to 1 each way), seen square on.
-		private Vector2[] PlanarUvs()
+		// The pane seen square on, in the car's space: a direction across it, one up it, where its corners start (Min) and how far
+		// they reach (Size) along those two, and how far out its plane is along Outward. Texture coordinates and the wipers use it.
+		public Vector3 Across { get; private set; }
+		public Vector3 UpPane { get; private set; }
+		public Vector2 PlaneMin { get; private set; }
+		public Vector2 PlaneSize { get; private set; }
+		public float PlaneDepth { get; private set; }
+
+		private void Basis()
 		{
 			Vector3 across = Vector3.Cross(Vector3.up, Outward);
 			if (across.sqrMagnitude < 1e-4f)
 			{
 				across = Vector3.right;
 			}
-			across.Normalize();
-			Vector3 upPane = Vector3.Cross(Outward, across).normalized;
-			var raw = new Vector2[car.Length];
+			Across = across.normalized;
+			UpPane = Vector3.Cross(Outward, Across).normalized;
 			Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+			float depth = 0f;
+			foreach (Vector3 c in car)
+			{
+				var q = new Vector2(Vector3.Dot(c, Across), Vector3.Dot(c, UpPane));
+				min = Vector2.Min(min, q);
+				max = Vector2.Max(max, q);
+				depth += Vector3.Dot(c, Outward);
+			}
+			PlaneMin = min;
+			PlaneSize = Vector2.Max(max - min, new Vector2(1e-4f, 1e-4f));
+			PlaneDepth = depth / Mathf.Max(1, car.Length);
+		}
+
+		/// <summary>A point on the pane's plane, in the car's space, from metres across and up from its bottom left corner.</summary>
+		public Vector3 PlanePoint(Vector2 metres, float outward = 0f)
+		{
+			return Across * (PlaneMin.x + metres.x) + UpPane * (PlaneMin.y + metres.y) + Outward * (PlaneDepth + outward);
+		}
+
+		// Each corner's place across the pane (0 to 1 each way), seen square on.
+		private Vector2[] PlanarUvs()
+		{
+			var raw = new Vector2[car.Length];
 			for (int i = 0; i < car.Length; i++)
 			{
-				raw[i] = new Vector2(Vector3.Dot(car[i], across), Vector3.Dot(car[i], upPane));
-				min = Vector2.Min(min, raw[i]);
-				max = Vector2.Max(max, raw[i]);
-			}
-			Vector2 size = Vector2.Max(max - min, new Vector2(1e-4f, 1e-4f));
-			for (int i = 0; i < raw.Length; i++)
-			{
-				raw[i] = new Vector2((raw[i].x - min.x) / size.x, (raw[i].y - min.y) / size.y);
+				raw[i] = new Vector2((Vector3.Dot(car[i], Across) - PlaneMin.x) / PlaneSize.x, (Vector3.Dot(car[i], UpPane) - PlaneMin.y) / PlaneSize.y);
 			}
 			return raw;
+		}
+
+		/// <summary>Draws the pane with its own material instead of the shared glass (the windshield's live one).</summary>
+		public void SetMaterial(Material m)
+		{
+			if (renderer != null && m != null)
+			{
+				renderer.sharedMaterial = m;
+			}
 		}
 
 		public void Destroy()

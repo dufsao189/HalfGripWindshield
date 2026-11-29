@@ -25,6 +25,26 @@ namespace WindshieldFramework
 		private bool gameWantsGlass = true;
 		private float checkAt;
 		private readonly List<Crank> cranks = new List<Crank>();
+		private Wipers wipers;
+
+		/// <summary>This race's weather, if the scene has any.</summary>
+		internal WeatherProfile Weather;
+
+		/// <summary>Rain or snow on the glass.</summary>
+		internal bool Wet => Weather != null && (Weather.rain || Weather.snow);
+
+		/// <summary>A night race: the weather has the headlights on.</summary>
+		internal bool Night => Weather != null && Weather.headlightsActive;
+
+		private static WeatherProfile CurrentWeather()
+		{
+			WeatherController controller = Object.FindFirstObjectByType<WeatherController>();
+			if (controller != null && controller.activeProfile != null)
+			{
+				return controller.activeProfile;
+			}
+			return WeatherGrip.Current != null ? WeatherGrip.Current : RunState.ActiveWeather;
+		}
 
 		/// <summary>Puts a glasshouse on the player car in this scene if there is one and it has none.</summary>
 		public static void Ensure()
@@ -89,6 +109,11 @@ namespace WindshieldFramework
 				Mod.Log.LogWarning($"Windshield: the glass mesh '{(filter && filter.sharedMesh ? filter.sharedMesh.name : "none")}' is not one this version knows and cannot be read, so its windows stay whole");
 				return;
 			}
+			Weather = CurrentWeather();
+			if (GlassLook.Enabled)
+			{
+				GlassLook.Prepare(glass.sharedMaterial, Night);
+			}
 			foreach (KeyValuePair<string, List<int>> pane in GlassMesh.Split(vertices, triangles, glass.transform, transform))
 			{
 				var corners = new List<Vector3>();
@@ -110,7 +135,6 @@ namespace WindshieldFramework
 			}
 			gameWantsGlass = glass.enabled;
 			glass.enabled = false;
-			GlassLook.Prepare(glass.sharedMaterial);
 
 			// Cranks go on the front doors, the ones the driver can reach and see.
 			foreach (Pane p in Panes)
@@ -124,6 +148,11 @@ namespace WindshieldFramework
 					}
 				}
 			}
+			Pane front = Find(Pane.Windshield);
+			if (front != null && Mod.WiperMode.Value != WiperMode.Off)
+			{
+				wipers = Wipers.Create(this, front, glass.transform);
+			}
 			if (Mod.DumpInfo.Value)
 			{
 				var names = new List<string>();
@@ -131,7 +160,7 @@ namespace WindshieldFramework
 				{
 					names.Add($"{p.Id} at {p.Centre}");
 				}
-				Mod.Log.LogInfo($"Windshield: glass '{filter.sharedMesh.name}' split into {Panes.Count} panes: {string.Join(", ", names)}; {cranks.Count} cranks; interior '{(Interior ? Interior.name : "none")}'");
+				Mod.Log.LogInfo($"Windshield: glass '{filter.sharedMesh.name}' split into {Panes.Count} panes: {string.Join(", ", names)}; {cranks.Count} cranks; wipers {(wipers != null ? "fitted" : "none")}; weather '{(Weather ? Weather.name : "none")}'{(Wet ? ", wet" : "")}{(Night ? ", night" : "")}; interior '{(Interior ? Interior.name : "none")}'");
 			}
 		}
 
@@ -150,6 +179,11 @@ namespace WindshieldFramework
 				}
 			}
 			cranks.Clear();
+			if (wipers != null)
+			{
+				Object.Destroy(wipers);
+				wipers = null;
+			}
 			if (glass != null)
 			{
 				glass.enabled = gameWantsGlass;

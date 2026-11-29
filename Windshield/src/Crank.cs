@@ -360,7 +360,9 @@ namespace WindshieldFramework
 	/// <summary>The crank's materials: lit like the car around them.</summary>
 	internal static class Parts
 	{
-		private static Material recess, chrome, knob;
+		private static Material recess, chrome, knob, wiper;
+
+		public static Material Wiper => wiper ??= Make("Wiper", new Color32(26, 26, 28, 255));
 
 		public static Material Recess => recess ??= Make("Crank recess", new Color32(52, 52, 56, 255));
 

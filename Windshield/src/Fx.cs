@@ -7,7 +7,14 @@ namespace WindshieldFramework
 	{
 		private const int Rate = 44100;
 		private static readonly System.Random rng = new System.Random(4163360);
-		private static AudioClip click, thunk, shatter;
+		private static AudioClip click, thunk, shatter, swish;
+
+		/// <summary>A wiper blade turning at the end of its sweep: a soft rubbery swish.</summary>
+		public static AudioClip Swish => swish ??= Make("windshield_swish", 0.25f, t =>
+		{
+			float env = Mathf.Sin(Mathf.Clamp01(t / 0.25f) * Mathf.PI);
+			return (Noise() * 0.5f + Mathf.Sin(t * 2f * Mathf.PI * 140f) * 0.3f) * env * 0.5f;
+		});
 
 		private static float Noise() => (float)(rng.NextDouble() * 2.0 - 1.0);
 
