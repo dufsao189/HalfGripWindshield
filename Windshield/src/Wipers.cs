@@ -79,7 +79,9 @@ namespace WindshieldFramework
 
 			// The arms: two, side by side, pivoting just below the glass, parked pointing across it.
 			Vector2 size = pane.PlaneSize;
-			length = Mathf.Min(size.y * 0.95f, size.x * 0.36f);
+			// A little over a third of the glass across (20 cm more than that, from testing: they reach further up), and never taller
+			// than the glass.
+			length = Mathf.Min(size.y * 0.95f, size.x * 0.36f + 0.2f);
 			pivots[0] = new Vector2(size.x * 0.30f, -size.y * 0.02f);
 			pivots[1] = new Vector2(size.x * 0.68f, -size.y * 0.02f);
 			body = DoorCards.BodyOf(glass, house.transform);
