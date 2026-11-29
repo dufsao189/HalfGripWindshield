@@ -32,8 +32,16 @@ namespace WindshieldFramework
 		public Route Routes = Route.All;
 		public float MinSpeed;
 		public Action<string, Vector3, Vector3> OnThrown;
+		/// <summary>Closed glass knocks the item back into the cockpit. Off: the game handles it as if there were no framework (magazines).</summary>
+		public bool KnockBack = true;
+		/// <summary>When this says so, the item isn't watched for now (a magazine going into the gun).</summary>
+		public Func<bool> Ignore;
+		/// <summary>Only once the hand has let go of it, until it settles again (stuck, or taken back by the game): magazines in
+		/// their rack, or flying back to it, are never thrown.</summary>
+		public bool OnlyAfterRelease;
 
 		private bool wasHeld;
+		private bool flying;
 		private float lastKnock;
 		private static SpriteRenderer mirror;
 
@@ -68,8 +76,20 @@ namespace WindshieldFramework
 			bool held = Item.IsGrabbed;
 			bool released = wasHeld && !held;
 			wasHeld = held;
+			if (released)
+			{
+				flying = true;
+			}
+			else if (held || Item.stuck || !Item.enabled)
+			{
+				flying = false;
+			}
+			if (OnlyAfterRelease && !flying)
+			{
+				return;
+			}
 			Glasshouse house = Glasshouse.Current;
-			if (held || Item.stuck || house == null || house.InteriorCamera == null)
+			if (held || Item.stuck || house == null || house.InteriorCamera == null || (Ignore != null && Ignore()))
 			{
 				return;
 			}
@@ -118,7 +138,10 @@ namespace WindshieldFramework
 				{
 					// Closed glass: back off it, towards the middle of the screen.
 					Vector2 away = pane.Side != 0 ? new Vector2(-pane.Side * Mathf.Max(2f, Mathf.Abs(Item.velocity.x) * 0.4f), Item.velocity.y) : new Vector2(Item.velocity.x, -2f);
-					Item.position += new Vector2(-pane.Side * 0.12f, pane.Side == 0 ? -0.12f : 0f);
+					if (KnockBack)
+					{
+						Item.position += new Vector2(-pane.Side * 0.12f, pane.Side == 0 ? -0.12f : 0f);
+					}
 					Knock(away, pane.Id + " is closed");
 				}
 			}
@@ -149,6 +172,10 @@ namespace WindshieldFramework
 
 		private void Knock(Vector2 newVelocity, string why)
 		{
+			if (!KnockBack)
+			{
+				return;
+			}
 			Item.velocity = newVelocity;
 			if (Time.unscaledTime - lastKnock > 0.3f)
 			{
@@ -285,6 +312,10 @@ namespace WindshieldFramework
 			w.Routes = ThrowWatcher.ParseRoutes(routes);
 			w.MinSpeed = Mathf.Max(0f, minSpeed);
 			w.OnThrown = onThrown;
+			// A mod's own registration wins over the framework's magazine watching (AmmoLoss).
+			w.KnockBack = true;
+			w.OnlyAfterRelease = false;
+			w.Ignore = null;
 		}
 
 		public static void UnregisterThrowable(FallingObject item)

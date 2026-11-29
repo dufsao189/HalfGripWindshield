@@ -1,6 +1,6 @@
-# Half Grip: Windshield Framework
+# Half Grip: Windshield
 
-<img src="Windshield/icon.png" width="96" align="right" alt="Windshield Framework icon">
+<img src="Windshield/icon.png" width="96" align="right" alt="Windshield icon">
 
 A mod for **Half Grip Demo** that turns your car's windows into real glass, and a framework other mods use to throw things out of them.
 
@@ -9,6 +9,7 @@ A mod for **Half Grip Demo** that turns your car's windows into real glass, and 
 - **Shoot it out:** your own shots break any glass they pass through, the windshield included. Each window you break yourself costs your car **5 HP**. Glass broken by enemy fire costs nothing extra, because the bullet already hurt you.
 - **Windshield wipers:** in rain or snow, water and droplets build up on the windshield until it's hard to see through. The wipers run by themselves when it's wet and sweep the glass clear (and take most of the grime off too). Like rain-sensing wipers they sweep faster the harder the rain hits the glass: faster driving, and storms (rain with fog). They stop once the windshield is shot out. Press **V** to switch them on or off.
 - **Wind the front windows down, and back up:** each front door card has a crank below the window. Grab its black knob and turn it: one way winds the glass down into the door (two turns all the way), the other way winds it back up.
+- **Hardcore: ammo out of the window is gone.** In a Hardcore run, a magazine you throw out of an open window (any way a throwable can go out) is lost on the track: it tumbles away down the road behind you and leaves your rack for good. Through closed glass, or anywhere else in the cockpit, magazines come back to the rack as usual. The `AmmoLoss` setting can make this apply to every run, or switch it off.
 
 On its own the framework gives you breakable, windable windows. Mods built on it give you things to throw out of them, for example [RCXD](https://github.com/dufsao189/HalfGripRCXD), a possessed RC car.
 
@@ -19,10 +20,10 @@ You need [BepInEx 5](https://github.com/BepInEx/BepInEx) and [HalfGripTools](htt
 **With the HalfGripMods installer (Windows):** press **+ ADD** and paste
 
 ```
-https://github.com/dufsao189/HalfGripWindshieldFramework
+https://github.com/dufsao189/HalfGripWindshield
 ```
 
-**By hand (Windows, Linux, Steam Deck):** download `Windshield-<version>.zip` from the **[Releases page](https://github.com/dufsao189/HalfGripWindshieldFramework/releases/latest)** and unzip it into `BepInEx/HalfGripMods/` in the game folder. You should end up with `BepInEx/HalfGripMods/Windshield/mod.json`. HalfGripTools compiles the mod the next time the game starts, so there's no DLL to download.
+**By hand (Windows, Linux, Steam Deck):** download `Windshield-<version>.zip` from the **[Releases page](https://github.com/dufsao189/HalfGripWindshield/releases/latest)** and unzip it into `BepInEx/HalfGripMods/` in the game folder. You should end up with `BepInEx/HalfGripMods/Windshield/mod.json`. HalfGripTools compiles the mod the next time the game starts, so there's no DLL to download.
 
 To update, replace the `Windshield` folder with the one from the newest zip. To remove the mod, delete the folder or switch it off in the game's mod manager. Mods that need the framework are switched off with it.
 
@@ -47,6 +48,7 @@ All in `BepInEx/config/halfgrip.windshield.cfg`, created the first time the game
 | Windows / OpenEnough | 0.75 | How far down a window must be before things fit through it |
 | Throwing / TossSpeed | 8 | How fast a thrown item must leave the top of the screen to go out of the rear window |
 | Throwing / MirrorMaxSpeed | 2.5 | Let go of an item on the rear-view mirror slower than this to drop it out of the rear window |
+| Throwing / AmmoLoss | Hardcore | Magazines thrown out of an open window are lost on the track. `Hardcore`: only in Hardcore runs. `Always`: every run. `Off`: never |
 | Debug / DumpInfo | true | Writes what the framework does to `BepInEx/LogOutput.log` |
 
 ## Good to know
@@ -56,6 +58,7 @@ All in `BepInEx/config/halfgrip.windshield.cfg`, created the first time the game
 - The glass comes back at the start of every race.
 - If your `.cfg` still has the old `GlassOpacity` default (0.67), it's moved to the new 0.54 for you. A value you set yourself is kept.
 - It changes nothing in your save.
+- The C# namespace is still `WindshieldFramework`, from the mod's old name, so mods built on it keep working.
 
 ## For modders
 

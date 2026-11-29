@@ -157,6 +157,7 @@ namespace WindshieldFramework
 					}
 				}
 			}
+			AmmoLoss.Attach(this);
 			Pane front = Find(Pane.Windshield);
 			if (front != null && Mod.WiperMode.Value != WiperMode.Off)
 			{

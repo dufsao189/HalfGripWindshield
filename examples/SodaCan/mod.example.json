@@ -1,6 +1,6 @@
 {
   "id": "sodacan",
-  "name": "Soda Can (Windshield Framework example)",
+  "name": "Soda Can (Windshield example)",
   "version": "1.0.0",
   "author": "dufsao189",
   "description": "Example throwable: a soda can on the dash. Toss it out of an open window and it bounces down the road.",

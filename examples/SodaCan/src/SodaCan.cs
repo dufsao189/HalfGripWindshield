@@ -1,4 +1,4 @@
-// The smallest complete throwable for the Windshield Framework: a soda can stuck to the dash. Pull it off, throw it out of an
+// The smallest complete throwable for Windshield: a soda can stuck to the dash. Pull it off, throw it out of an
 // open window (or over your shoulder through a broken rear window) and it tumbles down the road behind you. A fresh can
 // appears 3 seconds later.
 //
@@ -19,7 +19,7 @@ namespace SodaCanExample
 		{
 			if (!Windshield.Available)
 			{
-				ctx.Log.LogError("Soda Can needs the Windshield Framework");
+				ctx.Log.LogError("Soda Can needs Windshield");
 				return;
 			}
 			runner = new GameObject("SodaCan runner");

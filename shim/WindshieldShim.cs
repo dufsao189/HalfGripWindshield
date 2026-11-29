@@ -1,10 +1,10 @@
-// WindshieldShim.cs: copy this file, unchanged, into your mod's src/ folder to use the Windshield Framework.
+// WindshieldShim.cs: copy this file, unchanged, into your mod's src/ folder to use Windshield.
 //
 // HalfGripTools compiles each mod against the game only, so your mod cannot name the framework's classes. This file finds the
 // framework while the game runs and calls it by reflection. Put "windshield" in your mod.json "requires" so the framework loads
 // first, or check Windshield.Available and carry on without it.
 //
-// Shim for framework API version 1. https://github.com/dufsao189/HalfGripWindshieldFramework (MIT)
+// Shim for framework API version 1. https://github.com/dufsao189/HalfGripWindshield (MIT)
 using System;
 using System.Reflection;
 using UnityEngine;
@@ -108,7 +108,7 @@ namespace WindshieldFramework.Shim
 					}
 					else
 					{
-						Debug.LogWarning($"WindshieldShim: the Windshield Framework speaks API version {v}, this mod's shim {ApiVersion}. Update the mod or the framework.");
+						Debug.LogWarning($"WindshieldShim: Windshield speaks API version {v}, this mod's shim {ApiVersion}. Update the mod or the framework.");
 					}
 					break;
 				}

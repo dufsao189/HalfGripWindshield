@@ -23,6 +23,7 @@ namespace WindshieldFramework
 		internal static ConfigEntry<bool> ReverseCranks;
 		internal static ConfigEntry<float> OpenEnough;
 		internal static ConfigEntry<float> TossSpeed;
+		internal static ConfigEntry<AmmoLossMode> AmmoLoss;
 		internal static ConfigEntry<float> MirrorMaxSpeed;
 		internal static ConfigEntry<bool> DumpInfo;
 
@@ -53,12 +54,13 @@ namespace WindshieldFramework
 			OpenEnough = ctx.Config.Bind("Windows", "OpenEnough", 0.75f, "How far down (0 to 1) a side window must be before things fit through it.");
 			TossSpeed = ctx.Config.Bind("Throwing", "TossSpeed", 8f, "How fast (cockpit units a second, upwards) a throwable must leave the top of the screen to go over your shoulder and out of the rear window.");
 			MirrorMaxSpeed = ctx.Config.Bind("Throwing", "MirrorMaxSpeed", 2.5f, "Let go of a throwable on the rear-view mirror slower than this and it drops out of the rear window. Faster, it bounces off.");
+			AmmoLoss = ctx.Config.Bind("Throwing", "AmmoLoss", AmmoLossMode.Hardcore, "Magazines thrown out of an open window are lost on the track. Hardcore: only in Hardcore runs. Always: in every run. Off: they always come back to the rack.");
 			DumpInfo = ctx.Config.Bind("Debug", "DumpInfo", true, "Write the panes found, cranks, throws and breaks to the BepInEx log.");
 
 			ctx.PatchAll();
 
 			// The player car turns up with each race scene. A small object that outlives scene loads puts the glasshouse on it.
-			runner = new GameObject("Windshield Framework");
+			runner = new GameObject("Windshield");
 			Object.DontDestroyOnLoad(runner);
 			runner.AddComponent<Runner>();
 		}

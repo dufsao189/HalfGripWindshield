@@ -1,6 +1,6 @@
 # Making a throwable
 
-A **throwable** is something the driver carries in the cockpit and throws out of a window: an RC car, a grenade, a soda can, a bag of nails. The Windshield Framework does the windows. Your mod says what the thing is and what happens once it's outside.
+A **throwable** is something the driver carries in the cockpit and throws out of a window: an RC car, a grenade, a soda can, a bag of nails. Windshield does the windows. Your mod says what the thing is and what happens once it's outside.
 
 You need to know how to make a HalfGripTools source mod. If you've never made one, read HalfGripTools' [WRITING_MODS.md](https://github.com/4l3x4nd3r0/HalfGripTools) first.
 
@@ -39,7 +39,7 @@ HalfGripTools compiles every mod on its own, against the game only, so your code
 }
 ```
 
-`requires` makes HalfGripTools load the framework first, and skip your mod if the framework is missing. The HalfGripMods installer also warns players who don't have the framework. Tell players in your README to add the framework's link (`https://github.com/dufsao189/HalfGripWindshieldFramework`) too.
+`requires` makes HalfGripTools load the framework first, and skip your mod if the framework is missing. The HalfGripMods installer also warns players who don't have the framework. Tell players in your README to add the framework's link (`https://github.com/dufsao189/HalfGripWindshield`) too.
 
 ### 3. Make the cockpit object
 
@@ -108,6 +108,7 @@ All on `Windshield` (namespace `WindshieldFramework.Shim`). Pane ids: `windshiel
 ## Tips
 
 - **Test with `DumpInfo` on** (the default) and read `BepInEx/LogOutput.log`. The framework logs each throw (`'MyThing' out of the window (front_left, ...)`) and each knock-back with its reason (`front_right is closed`, `too fast for the mirror`).
+- **Ammo is watched too.** In Hardcore runs (or always, with `AmmoLoss = Always`) the framework watches the game's magazines (`NAmmo`) and loses any that go out of a window. If your throwable is an `NAmmo`, register it yourself: an item you've registered is left to your `onThrown`.
 - **Do nothing in Multiplayer** (`Net.InRoom`). The framework doesn't run there.
 - **Moving between the cockpit and the world:** the cockpit camera and the world camera render at different sizes. Convert between them with viewport points (`WorldToViewportPoint` / `ViewportPointToRay`), never screen pixels.
 - **Don't anchor things to the screen.** The game widens the view with speed, so anything placed at a fixed screen position drifts.
