@@ -3,24 +3,30 @@ using UnityEngine;
 namespace WindshieldFramework
 {
 	/// <summary>
-	/// A window crank on a front door. It is a cockpit part (the hand grabs it like the gear lever), but it is pinned to a point
-	/// on the 3D door just below the window's sill: every frame that point is found on the screen and the crank is put there in
-	/// the cockpit's plane. The game widens both cameras' view with speed, so anything placed by screen position alone drifts
-	/// off the door. Grab it and circle the cursor round it: every turn winds the window further down, whichever way.
+	/// A window crank on a front door. What you see is a small 3D crank on the door card, in the round recess the game's door
+	/// cards already have below the window: it sits on the door, in perspective, at any speed. What the hand grabs is an
+	/// invisible cockpit handle (the cockpit is a flat plane the hand works in) that is moved over the crank's place on the
+	/// screen every frame and sized to it. Grab it and circle the cursor round it: every turn winds the window further down,
+	/// whichever way, and the 3D crank turns with you.
 	/// </summary>
 	internal class Crank : Grabbable
 	{
-		// How far below the sill and in from the glass the crank sits on the door, in car units.
-		private const float BelowSill = 0.3f;
-		private const float Inset = 0.08f;
-		// The cockpit plane the crank lives in, in the interior's space, and its size there.
+		// The cockpit plane the handle lives in, in the interior's space.
 		private const float PlaneZ = 0.6f;
-		private const float Diameter = 1.3f;
+		// Used where the door card isn't one we know (a mod's body): this far below the window, with an arm this long.
+		private const float FallbackBelowSill = 0.55f;
+		private const float FallbackArm = 0.26f;
 
 		private Glasshouse house;
 		private Pane pane;
-		private SpriteRenderer sprite;
 		private InteriorCircleCollider hit;
+
+		// The 3D crank
+		private GameObject model;
+		private Transform rotor;
+		private Transform knob;
+		private GameObject patch;
+		private Mesh patchMesh;
 
 		private float lastHand;
 		private bool haveLast;
@@ -33,53 +39,108 @@ namespace WindshieldFramework
 				Mod.Log.LogWarning("Windshield: no cockpit or camera found, so the " + pane.Id + " window has no crank");
 				return null;
 			}
-			Transform interior = house.Interior;
 			var go = new GameObject("Crank " + pane.Id);
 			go.layer = house.InteriorCamera.gameObject.layer;
-			go.transform.SetParent(interior, false);
+			go.transform.SetParent(house.Interior, false);
 			go.transform.localPosition = new Vector3(0f, 0f, PlaneZ);
 
-			var art = new GameObject("Sprite");
-			art.layer = go.layer;
-			art.transform.SetParent(go.transform, false);
-			var sr = art.AddComponent<SpriteRenderer>();
-			sr.sprite = Art.Crank(Diameter);
-			SpriteRenderer like = CockpitSprite(interior);
-			if (like != null)
-			{
-				sr.sharedMaterial = like.sharedMaterial;
-				sr.sortingLayerID = like.sortingLayerID;
-			}
-
 			var collider = go.AddComponent<InteriorCircleCollider>();
-			collider.radius = Diameter * 0.45f;
-			collider.hitBoxExpand = 0.15f;
+			collider.radius = 0.5f;
+			collider.hitBoxExpand = 0.1f;
 			collider.sortingLayer = 5;
 
 			var crank = go.AddComponent<Crank>();
 			crank.house = house;
 			crank.pane = pane;
-			crank.sprite = sr;
 			crank.hit = collider;
+			crank.BuildModel();
 			return crank;
 		}
 
-		// A sprite of the cockpit's own, so ours are drawn and lit the same way.
-		private static SpriteRenderer CockpitSprite(Transform interior)
+		private void BuildModel()
 		{
-			SpriteRenderer found = null;
-			foreach (SpriteRenderer sr in interior.GetComponentsInChildren<SpriteRenderer>(true))
+			Transform car = house.transform;
+			Vector3 boss, tip, inward;
+			Transform body;
+			int layer;
+			if (DoorCards.Find(car, pane.Side, out DoorCards.Door door, out MeshRenderer card, out body))
 			{
-				if (sr.sharedMaterial != null && sr.sortingOrder == 0)
+				boss = door.Boss;
+				tip = door.Tip;
+				inward = door.Inward;
+				layer = card.gameObject.layer;
+				BuildPatch(door, card, body);
+				if (Mod.DumpInfo.Value)
 				{
-					found = sr;
-					if (sr.gameObject.activeInHierarchy)
-					{
-						break;
-					}
+					Mod.Log.LogInfo($"Windshield: {pane.Id} crank in the door card's recess at {boss} on '{body.name}'");
 				}
 			}
-			return found;
+			else
+			{
+				body = car;
+				inward = new Vector3(-pane.Side, 0f, 0f);
+				boss = pane.SillMiddle + Vector3.down * FallbackBelowSill + inward * 0.06f;
+				tip = boss + Vector3.back * FallbackArm;
+				layer = car.gameObject.layer;
+				Mod.Log.LogInfo($"Windshield: this car's door card isn't one the framework knows, so the {pane.Id} crank goes below the window");
+			}
+			float arm = Mathf.Max(0.1f, (tip - boss).magnitude);
+
+			model = new GameObject("Crank3D " + pane.Id);
+			model.layer = layer;
+			model.transform.SetParent(body, false);
+			model.transform.localPosition = boss + inward * 0.004f;
+			// Local z out of the door into the cabin, local y along the printed lever.
+			model.transform.localRotation = Quaternion.LookRotation(inward, (tip - boss).normalized);
+
+			Part(model.transform, PrimitiveType.Cylinder, "Escutcheon", new Vector3(0f, 0f, 0.004f), new Vector3(0.16f, 0.004f, 0.16f), true, Parts.Recess);
+			rotor = new GameObject("Rotor").transform;
+			rotor.gameObject.layer = layer;
+			rotor.SetParent(model.transform, false);
+			Part(rotor, PrimitiveType.Cylinder, "Boss", new Vector3(0f, 0f, 0.016f), new Vector3(0.075f, 0.012f, 0.075f), true, Parts.Chrome);
+			Part(rotor, PrimitiveType.Cube, "Arm", new Vector3(0f, arm * 0.5f, 0.026f), new Vector3(0.036f, arm, 0.014f), false, Parts.Chrome);
+			knob = Part(rotor, PrimitiveType.Cylinder, "Knob", new Vector3(0f, arm, 0.06f), new Vector3(0.05f, 0.032f, 0.05f), true, Parts.Knob);
+		}
+
+		// A coloured primitive with no collider (it must not stop bullets or the car). Cylinders are turned to stand out of the door.
+		private Transform Part(Transform parent, PrimitiveType type, string name, Vector3 at, Vector3 size, bool alongZ, Material material)
+		{
+			GameObject p = GameObject.CreatePrimitive(type);
+			Object.DestroyImmediate(p.GetComponent<Collider>());
+			p.name = name;
+			p.layer = parent.gameObject.layer;
+			p.transform.SetParent(parent, false);
+			p.transform.localPosition = at;
+			p.transform.localRotation = alongZ ? Quaternion.Euler(90f, 0f, 0f) : Quaternion.identity;
+			p.transform.localScale = size;
+			MeshRenderer r = p.GetComponent<MeshRenderer>();
+			r.sharedMaterial = material;
+			r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			return p.transform;
+		}
+
+		// Plain door card over the printed lever, in the door card's own material: the same texture, light and colour as the door.
+		private void BuildPatch(DoorCards.Door door, MeshRenderer card, Transform body)
+		{
+			patch = new GameObject("CrankPatch " + pane.Id);
+			patch.layer = card.gameObject.layer;
+			patch.transform.SetParent(body, false);
+			var corners = new Vector3[4];
+			for (int i = 0; i < 4; i++)
+			{
+				corners[i] = door.Patch[i] + door.Inward * 0.002f;
+			}
+			patchMesh = new Mesh { name = "CrankPatch", hideFlags = HideFlags.HideAndDontSave };
+			patchMesh.vertices = corners;
+			patchMesh.uv = door.PatchUvs;
+			// Both faces: whichever way the door card's material culls.
+			patchMesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2 };
+			patchMesh.normals = new[] { door.Inward, door.Inward, door.Inward, door.Inward };
+			patchMesh.RecalculateBounds();
+			patch.AddComponent<MeshFilter>().sharedMesh = patchMesh;
+			MeshRenderer r = patch.AddComponent<MeshRenderer>();
+			r.sharedMaterial = card.sharedMaterial;
+			r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 		}
 
 		protected override void Awake()
@@ -91,43 +152,57 @@ namespace WindshieldFramework
 
 		private void LateUpdate()
 		{
-			if (house == null || pane == null)
+			if (house == null || pane == null || model == null)
 			{
 				return;
 			}
+			rotor.localRotation = Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg);
 			bool show = Place();
-			if (sprite.enabled != show)
-			{
-				sprite.enabled = show;
-			}
 			if (hit.enabled != show && !IsGrabbed)
 			{
 				hit.enabled = show;
 			}
 		}
 
-		// Finds the door point on the screen and puts the crank over it. False when the point is off the screen.
+		// Puts the handle over the crank on the screen, as big as the crank looks. False when the crank is off the screen.
 		private bool Place()
 		{
-			Transform car = house.transform;
-			Vector3 onDoor = car.TransformPoint(pane.SillMiddle + Vector3.down * BelowSill - new Vector3(pane.Side, 0f, 0f) * Inset);
-			Vector3 screen = house.WorldCamera.WorldToScreenPoint(onDoor);
+			Vector3 bossScreen = house.WorldCamera.WorldToScreenPoint(model.transform.position);
 			float margin = Screen.height * 0.02f;
-			if (screen.z <= 0f || screen.x < margin || screen.x > Screen.width - margin || screen.y < margin || screen.y > Screen.height - margin)
+			if (bossScreen.z <= 0f || bossScreen.x < margin || bossScreen.x > Screen.width - margin || bossScreen.y < margin || bossScreen.y > Screen.height - margin)
 			{
 				return false;
 			}
-			Ray ray = house.InteriorCamera.ScreenPointToRay(screen);
 			Transform interior = house.Interior;
 			var plane = new Plane(interior.forward, interior.TransformPoint(new Vector3(0f, 0f, PlaneZ)));
-			if (!plane.Raycast(ray, out float d))
+			if (!OnPlane(plane, bossScreen, out Vector3 bossPlane))
 			{
 				return false;
 			}
-			position = WorldToPlane(ray.GetPoint(d));
+			// The arm's full reach, whichever way it points now: from the boss to the knob, and to where the knob was at rest.
+			float reach = 0.3f;
+			Vector3 knobScreen = house.WorldCamera.WorldToScreenPoint(knob.position);
+			if (knobScreen.z > 0f && OnPlane(plane, knobScreen, out Vector3 knobPlane))
+			{
+				reach = (WorldToPlane(knobPlane) - WorldToPlane(bossPlane)).magnitude;
+			}
+			hit.radius = Mathf.Clamp(reach * 1.15f, 0.15f, 3f);
+			position = WorldToPlane(bossPlane);
 			prevPosition = position;
 			ApplyPose();
 			return true;
+		}
+
+		private bool OnPlane(Plane plane, Vector3 screen, out Vector3 world)
+		{
+			Ray ray = house.InteriorCamera.ScreenPointToRay(screen);
+			if (plane.Raycast(ray, out float d))
+			{
+				world = ray.GetPoint(d);
+				return true;
+			}
+			world = Vector3.zero;
+			return false;
 		}
 
 		protected override void OnGrab()
@@ -155,7 +230,7 @@ namespace WindshieldFramework
 				return;
 			}
 			Vector2 arm = constrainedPoint - position;
-			if (arm.magnitude < 0.08f)
+			if (arm.magnitude < Mathf.Max(0.03f, hit.radius * 0.15f))
 			{
 				return;
 			}
@@ -187,6 +262,45 @@ namespace WindshieldFramework
 			}
 			lastHand = now;
 			haveLast = true;
+		}
+
+		private void OnDestroy()
+		{
+			if (model != null)
+			{
+				Object.Destroy(model);
+			}
+			if (patch != null)
+			{
+				Object.Destroy(patch);
+			}
+			if (patchMesh != null)
+			{
+				Object.Destroy(patchMesh);
+			}
+		}
+	}
+
+	/// <summary>The crank's materials: lit like the car around them.</summary>
+	internal static class Parts
+	{
+		private static Material recess, chrome, knob;
+
+		public static Material Recess => recess ??= Make("Crank recess", new Color32(52, 52, 56, 255));
+
+		public static Material Chrome => chrome ??= Make("Crank chrome", new Color32(178, 178, 184, 255));
+
+		public static Material Knob => knob ??= Make("Crank knob", new Color32(40, 32, 30, 255));
+
+		private static Material Make(string name, Color colour)
+		{
+			Shader s = Shader.Find("Universal Render Pipeline/Simple Lit") ?? Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+			var m = new Material(s) { name = name, hideFlags = HideFlags.HideAndDontSave, color = colour };
+			if (m.HasProperty("_BaseColor"))
+			{
+				m.SetColor("_BaseColor", colour);
+			}
+			return m;
 		}
 	}
 }

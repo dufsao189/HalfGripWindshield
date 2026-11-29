@@ -6,7 +6,8 @@ A mod for **Half Grip Demo** that makes every window of your car real glass, and
 
 - **Six panes:** the windshield, the rear window, and front and rear side windows on each side. Each one breaks on its own.
 - **Shoot them out.** Your own shots break the glass they pass through, the windshield included, and each window you break costs your car **5 HP**. Glass broken by anything else, such as enemy bullets, costs nothing extra: the bullet already hurt you.
-- **Wind the front windows down.** Each front door has a crank below the window. Grab it and circle the cursor around it (2 turns, either direction) and the glass slides down into the door.
+- **Glass you can see.** Every pane is drawn with the framework's own glass: a faint tint, streaks of reflection and grime at the edges. Turn it off with `GlassTexture` for the game's own, nearly clear glass.
+- **Wind the front windows down.** Each front door card has a crank in the round recess below the window. Grab it and circle the cursor around it (2 turns, either direction) and the glass slides down into the door.
 - The panes are cut from the car's own glass, so they fit every body: the stock body, Scrap Body, Eagle Wing, Aero Tough and mods' bodies.
 
 On its own the framework gives you breakable, windable windows. Mods built on it, like [RCXD](https://github.com/dufsao189/HalfGripRCXD), give you things to throw out of them.
@@ -22,6 +23,8 @@ You need [BepInEx 5](https://github.com/BepInEx/BepInEx) and [HalfGripTools](htt
 | Setting | Default | |
 |---|---|---|
 | Glass / ShatterDamage | 5 | HP lost for each of your own windows you shoot out |
+| Glass / GlassTexture | true | The framework's visible glass on every pane |
+| Glass / GlassTint | 0.18 | How strong its tint is in the middle of a pane |
 | Glass / PlayerShotsShatter | true | Your shots break the glass they pass through |
 | Glass / EnemyShotsShatter | true | Enemy bullets break the glass they hit |
 | Windows / CrankTurns | 2 | Turns to wind a window fully down |
@@ -90,7 +93,7 @@ The car's glass is a single mesh. The framework cuts it into panes: triangles fa
 
 The stock glass meshes are not readable at runtime, so their triangles are baked into [`BakedGlass.cs`](Windshield/src/BakedGlass.cs) from the game's files by [`tools/bake_glass.py`](tools/bake_glass.py) (needs UnityPy). A glass mesh built at runtime, like a mod's own body, is read live.
 
-The cranks are cockpit parts, but each one is pinned to a point on the 3D door below its window and moved there every frame. The game widens the view with speed, so anything placed by screen position would drift off the door.
+The cranks are small 3D models on the door cards, in the recess where the game's door texture prints a lever. That spot is baked into [`DoorCards.cs`](Windshield/src/DoorCards.cs) by [`tools/bake_doors.py`](tools/bake_doors.py), and a patch of the door card's own material covers the printed lever. The hand grabs an invisible cockpit handle that follows the crank on screen every frame and is sized to match it, because the game widens the view with speed.
 
 Compile-check: `dotnet build tools/Check.csproj`.
 

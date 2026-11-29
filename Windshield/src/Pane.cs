@@ -113,6 +113,13 @@ namespace WindshieldFramework
 				sillA = car[lowA].y;
 			}
 
+			if (GlassLook.Enabled)
+			{
+				// The framework's own glass: its texture laid flat across the pane, edge to edge.
+				uvs = PlanarUvs();
+				materials = new[] { GlassLook.Material };
+			}
+
 			go = new GameObject("Pane " + id);
 			go.layer = layer;
 			go.transform.SetParent(glass, false);
@@ -131,6 +138,32 @@ namespace WindshieldFramework
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
 			renderer = go.AddComponent<MeshRenderer>();
 			renderer.sharedMaterials = materials;
+		}
+
+		// Each corner's place across the pane (0 to 1 each way), seen square on.
+		private Vector2[] PlanarUvs()
+		{
+			Vector3 across = Vector3.Cross(Vector3.up, Outward);
+			if (across.sqrMagnitude < 1e-4f)
+			{
+				across = Vector3.right;
+			}
+			across.Normalize();
+			Vector3 upPane = Vector3.Cross(Outward, across).normalized;
+			var raw = new Vector2[car.Length];
+			Vector2 min = new Vector2(float.MaxValue, float.MaxValue), max = new Vector2(float.MinValue, float.MinValue);
+			for (int i = 0; i < car.Length; i++)
+			{
+				raw[i] = new Vector2(Vector3.Dot(car[i], across), Vector3.Dot(car[i], upPane));
+				min = Vector2.Min(min, raw[i]);
+				max = Vector2.Max(max, raw[i]);
+			}
+			Vector2 size = Vector2.Max(max - min, new Vector2(1e-4f, 1e-4f));
+			for (int i = 0; i < raw.Length; i++)
+			{
+				raw[i] = new Vector2((raw[i].x - min.x) / size.x, (raw[i].y - min.y) / size.y);
+			}
+			return raw;
 		}
 
 		public void Destroy()

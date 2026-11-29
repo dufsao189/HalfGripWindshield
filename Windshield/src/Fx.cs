@@ -2,64 +2,7 @@ using UnityEngine;
 
 namespace WindshieldFramework
 {
-	/// <summary>Pictures, sounds and effects, all made in code: the mod ships no asset files.</summary>
-	internal static class Art
-	{
-		/// <summary>A window crank seen face on: a round boss, an arm and a knob. Pivot at the boss, so it turns about it.</summary>
-		public static Sprite Crank(float diameter)
-		{
-			const int n = 32;
-			var px = new Color32[n * n];
-			var frame = new Color32(30, 28, 30, 255);
-			var grey = new Color32(96, 92, 96, 255);
-			var light = new Color32(170, 166, 170, 255);
-			var black = new Color32(18, 14, 16, 255);
-			var knob = new Color32(60, 50, 46, 255);
-			void Disc(float cx, float cy, float r, Color32 c)
-			{
-				for (int y = 0; y < n; y++)
-				{
-					for (int x = 0; x < n; x++)
-					{
-						float dx = x + 0.5f - cx, dy = y + 0.5f - cy;
-						if (dx * dx + dy * dy <= r * r)
-						{
-							px[y * n + x] = c;
-						}
-					}
-				}
-			}
-			void Line(Vector2 a, Vector2 b, float w, Color32 c)
-			{
-				for (int y = 0; y < n; y++)
-				{
-					for (int x = 0; x < n; x++)
-					{
-						var p = new Vector2(x + 0.5f, y + 0.5f);
-						float t = Mathf.Clamp01(Vector2.Dot(p - a, b - a) / (b - a).sqrMagnitude);
-						if ((a + (b - a) * t - p).magnitude <= w * 0.5f)
-						{
-							px[y * n + x] = c;
-						}
-					}
-				}
-			}
-			Line(new Vector2(16, 16), new Vector2(27, 25), 4f, grey);
-			Line(new Vector2(16, 16), new Vector2(27, 25), 2f, light);
-			Disc(16, 16, 6f, frame);
-			Disc(16, 16, 4.5f, grey);
-			Disc(16, 16, 1.5f, frame);
-			Disc(27, 25, 4f, black);
-			Disc(26.4f, 25.6f, 2f, knob);
-			var tex = new Texture2D(n, n, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave, name = "windshield_crank" };
-			tex.SetPixels32(px);
-			tex.Apply(false, false);
-			Sprite s = Sprite.Create(tex, new Rect(0, 0, n, n), new Vector2(0.5f, 0.5f), n / Mathf.Max(0.01f, diameter), 0, SpriteMeshType.FullRect);
-			s.hideFlags = HideFlags.HideAndDontSave;
-			return s;
-		}
-	}
-
+	// Sounds and effects, all made in code: the mod ships no asset files. (Glass texture: GlassLook.cs.)
 	internal static class Sfx
 	{
 		private const int Rate = 44100;

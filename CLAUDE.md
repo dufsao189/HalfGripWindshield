@@ -7,5 +7,6 @@ Windshield Framework: a HalfGripTools source mod (id `windshield`) for Half Grip
 - Stock glass meshes are not readable: their triangles are baked in `BakedGlass.cs` by `tools/bake_glass.py` (UnityPy). Re-run after a game update that changes the car models.
 - Pane split rule (`GlassMesh.Split`): |normal.x| > 0.6 is a side; touching triangles form a window; the front-most group per side is the front door's. Checked on both stock glass meshes: 6 panes each.
 - Design decisions from the user: any shot breaks glass, the windshield included; only the driver breaking their own glass costs HP (flat 5), never anything else, so damage cannot stack. Rear window throws: both the over-the-shoulder toss and the mirror drop.
-- Cranks are pinned to a 3D door point and re-placed every LateUpdate, because the game lerps both cameras' FOV with speed. Never anchor cockpit things to the screen.
+- Cranks: a 3D model (world layer) in the door card's printed-lever recess (baked in DoorCards.cs by tools/bake_doors.py, keyed by interior mesh Cube.009 vertex count: 384 InteriorCar1, 290 InteriorCar2), with a patch in the door's own material over the printed lever. The grabbable is an invisible interior handle re-placed and re-sized over it every LateUpdate (the game lerps both cameras' FOV with speed). Never anchor cockpit things to the screen.
+- Panes use GlassLook's procedural texture (Sprites/Default, planar UVs per pane) unless GlassTexture is off; the game's glass material is nearly invisible.
 - Do nothing while `Net.InRoom`.
