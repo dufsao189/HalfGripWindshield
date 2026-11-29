@@ -29,6 +29,8 @@ namespace WindshieldFramework
 		private const float SlowCycle = 1.9f;
 		private const float FastCycle = 0.75f;
 		private const float RedrawEvery = 0.05f;
+		// How far below the bottom of the glass the spindles are, in metres.
+		private const float PivotDrop = 0.12f;
 		// How far the arms stand off the glass, in metres.
 		private const float Clearance = 0.035f;
 
@@ -87,8 +89,11 @@ namespace WindshieldFramework
 			// A little over a third of the glass across (20 cm more than that, from testing: they reach further up), and never taller
 			// than the glass.
 			length = Mathf.Min(size.y * 0.95f, size.x * 0.36f + 0.2f);
-			pivots[0] = new Vector2(size.x * 0.30f, -size.y * 0.02f);
-			pivots[1] = new Vector2(size.x * 0.68f, -size.y * 0.02f);
+			// The spindles sit PivotDrop below the glass, down in the scuttle where the dash hides them, and the arms are that much
+			// longer, so the wiped arcs still reach as high.
+			length += PivotDrop;
+			pivots[0] = new Vector2(size.x * 0.30f, -size.y * 0.02f - PivotDrop);
+			pivots[1] = new Vector2(size.x * 0.68f, -size.y * 0.02f - PivotDrop);
 			body = DoorCards.BodyOf(glass, house.transform);
 			Transform car = house.transform;
 			outB = body.InverseTransformDirection(car.TransformDirection(pane.Outward));
