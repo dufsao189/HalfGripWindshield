@@ -23,6 +23,8 @@ namespace WindshieldFramework
 		private CarSkinController skins;
 		private MeshRenderer glass;
 		private bool gameWantsGlass = true;
+		private CameraSwitch cameraSwitch;
+		private bool? cockpitView;
 		private float checkAt;
 		private readonly List<Crank> cranks = new List<Crank>();
 		private Wipers wipers;
@@ -135,6 +137,13 @@ namespace WindshieldFramework
 			}
 			gameWantsGlass = glass.enabled;
 			glass.enabled = false;
+			Pane windshield = Find(Pane.Windshield);
+			if (windshield != null)
+			{
+				windshield.AddHeadlinerStrip(0.5f);
+			}
+			cameraSwitch = Object.FindFirstObjectByType<CameraSwitch>();
+			cockpitView = null;
 
 			// Cranks go on the front doors, the ones the driver can reach and see.
 			foreach (Pane p in Panes)
@@ -206,6 +215,16 @@ namespace WindshieldFramework
 
 		private void LateUpdate()
 		{
+			// The cockpit view: zoomed in, and the driver's camera (not the outside one) on.
+			bool inCockpit = cameraSwitch != null ? cameraSwitch.isZoomIn && (WorldCamera == null || WorldCamera.enabled) : !gameWantsGlass;
+			if (cockpitView != inCockpit)
+			{
+				cockpitView = inCockpit;
+				foreach (Pane p in Panes)
+				{
+					p.SetCockpit(inCockpit);
+				}
+			}
 			if (glass != null && glass.enabled)
 			{
 				// The game turned its own glass back on (leaving the cockpit view): it stays off under the panes.

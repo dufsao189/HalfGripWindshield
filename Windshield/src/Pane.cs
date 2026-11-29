@@ -294,6 +294,83 @@ namespace WindshieldFramework
 			{
 				renderer.sharedMaterial = m;
 			}
+			if (stripRenderer != null && m != null)
+			{
+				stripRenderer.sharedMaterial = m;
+			}
+		}
+
+		// The headliner strip: the glass carried on up past its top edge, seen only from the cockpit. The cockpit is the game's stock
+		// interior whatever the body, and its windshield opening can reach higher than a mod body's glass (the Dacia's): without the
+		// strip there's a band of no glass along the top of the view. The interior hides wherever the strip overshoots; from
+		// outside it would poke through the roof, so it's hidden there.
+		private GameObject strip;
+		private Mesh stripMesh;
+		private MeshRenderer stripRenderer;
+		private bool cockpit;
+
+		public void AddHeadlinerStrip(float metres)
+		{
+			// Across the top edge of the glass: the corners within 5 cm of it.
+			float xa = float.MaxValue, xb = float.MinValue;
+			foreach (Vector3 c in car)
+			{
+				float u = Vector3.Dot(c, UpPane) - PlaneMin.y;
+				if (u >= PlaneSize.y - 0.05f)
+				{
+					float x = Vector3.Dot(c, Across) - PlaneMin.x;
+					xa = Mathf.Min(xa, x);
+					xb = Mathf.Max(xb, x);
+				}
+			}
+			if (xb - xa < 0.1f)
+			{
+				return;
+			}
+			const int cols = 12, rows = 3;
+			var v = new Vector3[(cols + 1) * (rows + 1)];
+			var uv = new Vector2[v.Length];
+			for (int r = 0; r <= rows; r++)
+			{
+				// From just below the top edge, so there's no seam, up past it.
+				float up = PlaneSize.y - 0.01f + (metres + 0.01f) * r / rows;
+				for (int k = 0; k <= cols; k++)
+				{
+					float x = Mathf.Lerp(xa, xb, k / (float)cols);
+					var p = PlanePoint(new Vector2(x, up), DepthAt(new Vector2(x, PlaneSize.y - 0.02f)));
+					v[r * (cols + 1) + k] = glass.InverseTransformPoint(carTransform.TransformPoint(p));
+					// The texture mirrored about the top edge, so the strip carries on the glass's own picture without a seam.
+					uv[r * (cols + 1) + k] = new Vector2(x / PlaneSize.x, Mathf.Max(0f, 2f - up / PlaneSize.y));
+				}
+			}
+			var tris = new int[cols * rows * 6];
+			int i = 0;
+			for (int r = 0; r < rows; r++)
+			{
+				for (int k = 0; k < cols; k++)
+				{
+					int a = r * (cols + 1) + k, b = a + 1, c = a + cols + 1, d = c + 1;
+					tris[i++] = a; tris[i++] = c; tris[i++] = b;
+					tris[i++] = b; tris[i++] = c; tris[i++] = d;
+				}
+			}
+			stripMesh = new Mesh { name = "Pane " + Id + " headliner strip", hideFlags = HideFlags.HideAndDontSave, vertices = v, uv = uv, triangles = tris };
+			stripMesh.RecalculateNormals();
+			stripMesh.RecalculateBounds();
+			strip = new GameObject("Pane " + Id + " headliner strip") { layer = go.layer };
+			strip.transform.SetParent(glass, false);
+			strip.AddComponent<MeshFilter>().sharedMesh = stripMesh;
+			stripRenderer = strip.AddComponent<MeshRenderer>();
+			stripRenderer.sharedMaterial = renderer.sharedMaterial;
+			stripRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			Refresh();
+		}
+
+		/// <summary>The view is the cockpit's (the game hides its own glass there).</summary>
+		public void SetCockpit(bool inCockpit)
+		{
+			cockpit = inCockpit;
+			Refresh();
 		}
 
 		public void Destroy()
@@ -305,6 +382,14 @@ namespace WindshieldFramework
 			if (mesh != null)
 			{
 				Object.Destroy(mesh);
+			}
+			if (strip != null)
+			{
+				Object.Destroy(strip);
+			}
+			if (stripMesh != null)
+			{
+				Object.Destroy(stripMesh);
 			}
 		}
 
@@ -320,6 +405,10 @@ namespace WindshieldFramework
 			if (renderer != null)
 			{
 				renderer.enabled = visible && !Shattered && !(Windable && Open >= 0.999f);
+			}
+			if (stripRenderer != null)
+			{
+				stripRenderer.enabled = visible && cockpit && !Shattered;
 			}
 		}
 
