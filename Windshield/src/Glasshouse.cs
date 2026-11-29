@@ -379,9 +379,19 @@ namespace WindshieldFramework
 
 			var kind = new char[n];
 			var centre = new Vector3[n];
+			// A double-sided glass mesh (a mod body's, like the Dacia's) has every triangle twice, once facing each way. The panes are
+			// drawn from both sides anyway, so a twin would only draw the glass twice as solid: it's left out.
+			var seen = new HashSet<(Vector3Int, Vector3Int, Vector3Int)>();
+			int twins = 0;
 			for (int t = 0; t < n; t++)
 			{
 				Vector3 a = c[triangles[t * 3]], b = c[triangles[t * 3 + 1]], d = c[triangles[t * 3 + 2]];
+				if (!seen.Add(Corners(a, b, d)))
+				{
+					kind[t] = '\0';
+					twins++;
+					continue;
+				}
 				Vector3 normal = Vector3.Cross(b - a, d - a);
 				normal = normal.sqrMagnitude > 1e-12f ? normal.normalized : Vector3.up;
 				centre[t] = (a + b + d) / 3f;
@@ -414,7 +424,7 @@ namespace WindshieldFramework
 			{
 				for (int j = i + 1; j < n; j++)
 				{
-					if (kind[i] != kind[j] || Find(i) == Find(j))
+					if (kind[i] == '\0' || kind[i] != kind[j] || Find(i) == Find(j))
 					{
 						continue;
 					}
@@ -431,6 +441,11 @@ namespace WindshieldFramework
 						parent[Find(i)] = Find(j);
 					}
 				}
+			}
+
+			if (twins > 0 && Mod.DumpInfo.Value)
+			{
+				Mod.Log.LogInfo($"Windshield: the glass is double sided, {twins} back-facing triangles left out");
 			}
 
 			var panes = new Dictionary<string, List<int>>();
@@ -505,6 +520,17 @@ namespace WindshieldFramework
 				panes[Pane.Rear] = rear;
 			}
 			return panes;
+		}
+
+		// A triangle's corners to the millimetre, in a fixed order, so a triangle and its back-facing twin give the same key.
+		private static (Vector3Int, Vector3Int, Vector3Int) Corners(Vector3 a, Vector3 b, Vector3 c)
+		{
+			Vector3Int A = Vector3Int.RoundToInt(a * 1000f), B = Vector3Int.RoundToInt(b * 1000f), C = Vector3Int.RoundToInt(c * 1000f);
+			static bool Less(Vector3Int p, Vector3Int q) => p.x != q.x ? p.x < q.x : p.y != q.y ? p.y < q.y : p.z < q.z;
+			if (Less(B, A)) (A, B) = (B, A);
+			if (Less(C, B)) (B, C) = (C, B);
+			if (Less(B, A)) (A, B) = (B, A);
+			return (A, B, C);
 		}
 	}
 }

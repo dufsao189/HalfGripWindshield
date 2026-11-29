@@ -7,7 +7,7 @@ A mod for **Half Grip Demo** that turns your car's windows into real glass, and 
 - **Six panes:** the windshield, the rear window, and the front and rear side windows on each side. Each one breaks on its own.
 - **Glass you can see:** every pane has a faint tint, streaks of reflection and a little grime at the edges, on every body.
 - **Shoot it out:** your own shots break any glass they pass through, the windshield included. Each window you break yourself costs your car **5 HP**. Glass broken by enemy fire costs nothing extra, because the bullet already hurt you.
-- **Windshield wipers:** in rain or snow, water and droplets build up on the windshield until it's hard to see through. The wipers run by themselves when it's wet and sweep the glass clear (and take most of the grime off too). Press **V** to switch them on or off.
+- **Windshield wipers:** in rain or snow, water and droplets build up on the windshield until it's hard to see through. The wipers run by themselves when it's wet and sweep the glass clear (and take most of the grime off too). Like rain-sensing wipers they sweep faster the harder the rain hits the glass: faster driving, and storms (rain with fog). They stop once the windshield is shot out. Press **V** to switch them on or off.
 - **Wind the front windows down, and back up:** each front door card has a crank below the window. Grab its black knob and turn it: one way winds the glass down into the door (two turns all the way), the other way winds it back up.
 
 On its own the framework gives you breakable, windable windows. Mods built on it give you things to throw out of them, for example [RCXD](https://github.com/dufsao189/HalfGripRCXD), a possessed RC car.
@@ -41,7 +41,7 @@ All in `BepInEx/config/halfgrip.windshield.cfg`, created the first time the game
 | Wipers / Mode | Auto | Auto: on by themselves in rain and snow, and the key switches them. Manual: only the key. Off: no wipers |
 | Wipers / Key | V | Switches the wipers on and off |
 | Wipers / WetOpacity | 0.5 | How solid the water on an unwiped windshield gets (0 to 1) |
-| Wipers / WetFilmSeconds | 8 | Seconds of rain for wiped glass to be covered in water again |
+| Wipers / WetFilmSeconds | 8 | Seconds of steady rain for wiped glass to be covered in water again (heavier rain is quicker) |
 | Windows / CrankTurns | 2 | Turns of a crank to wind a window all the way down or up |
 | Windows / ReverseCranks | false | Swap which way winds down and which winds up |
 | Windows / OpenEnough | 0.75 | How far down a window must be before things fit through it |
@@ -65,7 +65,7 @@ Want to make something the driver throws out of a window? Read **[docs/MODDING.m
 
 The car's glass is a single mesh. The framework cuts it into panes. Triangles facing sideways are side windows: on each side, triangles that touch form one window, and the front-most is the front door's. The rest are split into windshield and rear window by which half of the car they're in. Each pane gets its own mesh, and the car's mesh is hidden. The game hides its glass in the cockpit view, but the panes stay visible there, because they're the windows you look through.
 
-The game's glass meshes can't be read while it runs, so their triangles are copied into [`BakedGlass.cs`](Windshield/src/BakedGlass.cs) from the game's files by [`tools/bake_glass.py`](tools/bake_glass.py). A glass mesh made at runtime, like a mod's own body, is read live.
+The game's glass meshes can't be read while it runs, so their triangles are copied into [`BakedGlass.cs`](Windshield/src/BakedGlass.cs) from the game's files by [`tools/bake_glass.py`](tools/bake_glass.py). A glass mesh made at runtime, like a mod body's (the [Dacia Body](https://github.com/4l3x4nd3r0) for example), is read live: it may be double sided or wound either way, and the wipers follow a curved windshield.
 
 The cranks are small 3D models on the door cards, in the round recess where the door texture prints a lever. [`DoorCards.cs`](Windshield/src/DoorCards.cs) holds those spots, baked by [`tools/bake_doors.py`](tools/bake_doors.py), and a patch of the door card's own material covers the printed lever. The hand grabs an invisible cockpit handle that follows the knob on screen every frame.
 

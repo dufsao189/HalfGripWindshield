@@ -1,7 +1,7 @@
 {
   "id": "windshield",
   "name": "Windshield Framework",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "author": "dufsao189",
   "description": "Your car's windows become real glass: six panes you can shoot out (5 HP when you break your own) and front windows you wind down with door cranks. Other mods use it to let you throw things out of the windows.",
   "icon": "icon.png",

@@ -68,17 +68,16 @@ namespace WindshieldFramework
 			}
 			Centre = sum / Mathf.Max(1, car.Length);
 
-			// Outward: the pane's face normal, turned away from the middle of the car.
+			// Outward: the pane's face normal, turned away from the middle of the car. Each triangle is turned outward before they're
+			// added up: a mod's glass may be wound either way, or double sided (the Dacia's), where the two faces would cancel out.
+			Vector3 hint = (IsSide ? new Vector3(Side, 0.2f, 0f) : new Vector3(0f, 0.5f, Mathf.Sign(Centre.z))).normalized;
 			Vector3 n = Vector3.zero;
 			for (int i = 0; i + 2 < car.Length; i += 3)
 			{
-				n += Vector3.Cross(car[i + 1] - car[i], car[i + 2] - car[i]);
+				Vector3 t = Vector3.Cross(car[i + 1] - car[i], car[i + 2] - car[i]);
+				n += Vector3.Dot(t, hint) < 0f ? -t : t;
 			}
-			n = n.sqrMagnitude > 1e-8f ? n.normalized : Vector3.up;
-			if (Vector3.Dot(n, IsSide ? new Vector3(Side, 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(Centre.z))) < 0f)
-			{
-				n = -n;
-			}
+			n = n.sqrMagnitude > 1e-10f ? n.normalized : hint;
 			Outward = n;
 			// Down the glass, staying in its plane: how a wound window slides into the door.
 			slideDown = Vector3.ProjectOnPlane(Vector3.down, n).normalized;
@@ -170,6 +169,105 @@ namespace WindshieldFramework
 			PlaneMin = min;
 			PlaneSize = Vector2.Max(max - min, new Vector2(1e-4f, 1e-4f));
 			PlaneDepth = depth / Mathf.Max(1, car.Length);
+			Curve();
+		}
+
+		// How the glass bulges out of its plane, sampled on a grid: a body's windshield can be curved by 10 cm or more (the Dacia's), and
+		// the wipers ride on it.
+		private const int CurveGrid = 24;
+		private float[] curve;
+
+		private void Curve()
+		{
+			int g = CurveGrid;
+			curve = new float[g * g];
+			var filled = new bool[g * g];
+			for (int i = 0; i < curve.Length; i++)
+			{
+				curve[i] = float.MinValue;
+			}
+			// The corners in plane coordinates (metres from the bottom left) and depth (along Outward, from the plane).
+			var q = new Vector3[car.Length];
+			for (int i = 0; i < car.Length; i++)
+			{
+				q[i] = new Vector3(Vector3.Dot(car[i], Across) - PlaneMin.x, Vector3.Dot(car[i], UpPane) - PlaneMin.y, Vector3.Dot(car[i], Outward) - PlaneDepth);
+			}
+			for (int cy = 0; cy < g; cy++)
+			{
+				for (int cx = 0; cx < g; cx++)
+				{
+					var p = new Vector2((cx + 0.5f) / g * PlaneSize.x, (cy + 0.5f) / g * PlaneSize.y);
+					for (int i = 0; i + 2 < q.Length; i += 3)
+					{
+						if (Barycentric(p, q[i], q[i + 1], q[i + 2], out float u, out float v, out float w))
+						{
+							float d = q[i].z * u + q[i + 1].z * v + q[i + 2].z * w;
+							int k = cy * g + cx;
+							if (d > curve[k])
+							{
+								curve[k] = d;
+								filled[k] = true;
+							}
+						}
+					}
+				}
+			}
+			// Cells off the glass (its rounded corners, below the sill) take the depth of the nearest cell on it.
+			var copy = (float[])curve.Clone();
+			for (int k = 0; k < curve.Length; k++)
+			{
+				if (filled[k])
+				{
+					continue;
+				}
+				int best = -1, bestD = int.MaxValue;
+				for (int j = 0; j < curve.Length; j++)
+				{
+					if (filled[j])
+					{
+						int dx = j % g - k % g, dy = j / g - k / g, d = dx * dx + dy * dy;
+						if (d < bestD)
+						{
+							bestD = d;
+							best = j;
+						}
+					}
+				}
+				copy[k] = best >= 0 ? curve[best] : 0f;
+			}
+			curve = copy;
+		}
+
+		private static bool Barycentric(Vector2 p, Vector3 a, Vector3 b, Vector3 c, out float u, out float v, out float w)
+		{
+			float det = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+			u = v = w = 0f;
+			if (Mathf.Abs(det) < 1e-9f)
+			{
+				return false;
+			}
+			u = ((b.y - c.y) * (p.x - c.x) + (c.x - b.x) * (p.y - c.y)) / det;
+			v = ((c.y - a.y) * (p.x - c.x) + (a.x - c.x) * (p.y - c.y)) / det;
+			w = 1f - u - v;
+			const float e = -1e-4f;
+			return u >= e && v >= e && w >= e;
+		}
+
+		/// <summary>How far the glass surface stands out of the pane's plane (along Outward) at a point, in metres across and up from its bottom left corner.</summary>
+		public float DepthAt(Vector2 metres)
+		{
+			if (curve == null)
+			{
+				return 0f;
+			}
+			int g = CurveGrid;
+			float fx = Mathf.Clamp(metres.x / PlaneSize.x * g - 0.5f, 0f, g - 1.001f);
+			float fy = Mathf.Clamp(metres.y / PlaneSize.y * g - 0.5f, 0f, g - 1.001f);
+			int x = (int)fx, y = (int)fy;
+			float tx = fx - x, ty = fy - y;
+			float a = Mathf.Lerp(curve[y * g + x], curve[y * g + x + 1], tx);
+			float b = Mathf.Lerp(curve[(y + 1) * g + x], curve[(y + 1) * g + x + 1], tx);
+			return Mathf.Lerp(a, b, ty);
 		}
 
 		/// <summary>A point on the pane's plane, in the car's space, from metres across and up from its bottom left corner.</summary>

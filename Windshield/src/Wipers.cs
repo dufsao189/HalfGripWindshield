@@ -22,11 +22,15 @@ namespace WindshieldFramework
 	/// </summary>
 	internal class Wipers : MonoBehaviour
 	{
-		// The sweep: from resting along the bottom of the glass, up through this many degrees and back, in this many seconds.
+		// The sweep: from resting along the bottom of the glass, up through this many degrees and back. Like rain-sensing wipers, a
+		// sweep takes SlowCycle seconds in a drizzle and FastCycle in the heaviest rain.
 		private const float Sweep = 145f;
 		private const float Rest = 4f;
-		private const float Cycle = 1.6f;
+		private const float SlowCycle = 1.9f;
+		private const float FastCycle = 0.75f;
 		private const float RedrawEvery = 0.05f;
+		// How far the arms stand off the glass, in metres.
+		private const float Clearance = 0.035f;
 
 		private Glasshouse house;
 		private Pane pane;
@@ -44,6 +48,7 @@ namespace WindshieldFramework
 		private readonly Transform[] arms = new Transform[2];
 		private Transform body;
 		private Vector3 outB, acrossB, upB;
+		private float rain;
 
 		private bool running;
 		private float phase;
@@ -95,7 +100,6 @@ namespace WindshieldFramework
 				var pivot = new GameObject("Wiper " + (k + 1));
 				pivot.layer = layer;
 				pivot.transform.SetParent(body, false);
-				pivot.transform.localPosition = body.InverseTransformPoint(car.TransformPoint(pane.PlanePoint(pivots[k], 0.04f)));
 				// Local z out of the glass, local y along the arm.
 				Part(pivot.transform, PrimitiveType.Cylinder, "Spindle", new Vector3(0f, 0f, -0.01f), new Vector3(0.05f, 0.02f, 0.05f), true);
 				Part(pivot.transform, PrimitiveType.Cube, "Arm", new Vector3(0f, length * 0.5f, 0f), new Vector3(0.022f, length, 0.012f), false);
@@ -104,10 +108,11 @@ namespace WindshieldFramework
 			}
 			running = Mod.WiperMode.Value == WiperMode.Auto && house.Wet;
 			angle = drawnAngle = Rest;
+			rain = RainOnGlass();
 			Pose();
 			if (Mod.DumpInfo.Value)
 			{
-				Mod.Log.LogInfo($"Windshield: wipers fitted, {length:0.00} long on a {size.x:0.00} x {size.y:0.00} windshield, {(running ? "running" : "parked")}; key {Mod.WiperKey.Value}");
+				Mod.Log.LogInfo($"Windshield: wipers fitted, {length:0.00} long on a {size.x:0.00} x {size.y:0.00} windshield curved {Bulge():0.00} deep, {(running ? "running" : "parked")}; key {Mod.WiperKey.Value}");
 			}
 		}
 
@@ -126,17 +131,69 @@ namespace WindshieldFramework
 			r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 		}
 
+		// How much the glass bulges between its middle and its edges.
+		private float Bulge()
+		{
+			Vector2 size = pane.PlaneSize;
+			float lo = float.MaxValue, hi = float.MinValue;
+			for (int i = 0; i <= 8; i++)
+			{
+				for (int j = 0; j <= 8; j++)
+				{
+					float d = pane.DepthAt(new Vector2(size.x * i / 8f, size.y * j / 8f));
+					lo = Mathf.Min(lo, d);
+					hi = Mathf.Max(hi, d);
+				}
+			}
+			return hi - lo;
+		}
+
+		// Each arm is straight, from its spindle to its tip, and both ends ride the glass: on a curved windshield the arm tilts with it
+		// as it sweeps, and is lifted where the glass bulges up under its middle.
 		private void Pose()
 		{
 			float a = angle * Mathf.Deg2Rad;
-			Vector3 dir = acrossB * Mathf.Cos(a) + upB * Mathf.Sin(a);
+			var flat = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+			Transform car = house.transform;
 			for (int k = 0; k < 2; k++)
 			{
-				if (arms[k] != null)
+				if (arms[k] == null)
 				{
-					arms[k].localRotation = Quaternion.LookRotation(outB, dir);
+					continue;
 				}
+				float d0 = pane.DepthAt(pivots[k]);
+				float d1 = pane.DepthAt(pivots[k] + flat * length);
+				float lift = 0f;
+				for (int i = 1; i < 4; i++)
+				{
+					float t = i / 4f;
+					lift = Mathf.Max(lift, pane.DepthAt(pivots[k] + flat * (length * t)) - Mathf.Lerp(d0, d1, t));
+				}
+				float slope = Mathf.Clamp((d1 - d0) / length, -0.6f, 0.6f);
+				Vector3 dir = (acrossB * flat.x + upB * flat.y + outB * slope).normalized;
+				Vector3 face = (outB - dir * Vector3.Dot(outB, dir)).normalized;
+				arms[k].localPosition = body.InverseTransformPoint(car.TransformPoint(pane.PlanePoint(pivots[k], d0 + lift + Clearance)));
+				arms[k].localRotation = Quaternion.LookRotation(face, dir);
 			}
+		}
+
+		// How hard it's raining on the glass, 0 to 1. The game's rain is on or off, so this is how a rain sensor would feel it: rain
+		// driven onto the glass harder the faster the car goes, heavier in a storm (rain with fog), lighter for snow.
+		private float RainOnGlass()
+		{
+			WeatherProfile w = house.Weather;
+			if (w == null || !(w.rain || w.snow))
+			{
+				return 0f;
+			}
+			float r = w.rain ? 0.35f : 0.2f;
+			if (w.fogActive)
+			{
+				r += 0.25f;
+			}
+			float speed = house.Car != null && house.Car.rb != null ? house.Car.rb.linearVelocity.magnitude : 0f;
+			r += 0.4f * Mathf.Clamp01(speed / 50f);
+			return Mathf.Clamp01(r);
 		}
 
 		private void Update()
@@ -145,7 +202,18 @@ namespace WindshieldFramework
 			{
 				return;
 			}
-			if (GameInput.GetKeyDown(Mod.WiperKey.Value) && !Net.InRoom)
+			// A broken windshield has nothing left to wipe.
+			if (pane.Shattered)
+			{
+				if (running && Mod.DumpInfo.Value)
+				{
+					Mod.Log.LogInfo("Windshield: the windshield is broken, wipers off");
+				}
+				running = false;
+			}
+			rain = Mathf.MoveTowards(rain, RainOnGlass(), Time.deltaTime * 0.5f);
+
+			if (GameInput.GetKeyDown(Mod.WiperKey.Value) && !Net.InRoom && !pane.Shattered)
 			{
 				running = !running;
 				if (Mod.DumpInfo.Value)
@@ -159,7 +227,7 @@ namespace WindshieldFramework
 			{
 				parked = false;
 				float before = phase;
-				phase += Time.deltaTime / Cycle;
+				phase += Time.deltaTime / Mathf.Lerp(SlowCycle, FastCycle, rain);
 				if (!running && Mathf.Floor(phase) > Mathf.Floor(before))
 				{
 					phase = 0f;
@@ -173,7 +241,7 @@ namespace WindshieldFramework
 				Pose();
 			}
 
-			if (texture != null && Time.time >= redrawAt)
+			if (texture != null && !pane.Shattered && Time.time >= redrawAt)
 			{
 				float dt = Time.time - (redrawAt - RedrawEvery);
 				redrawAt = Time.time + RedrawEvery;
@@ -191,7 +259,8 @@ namespace WindshieldFramework
 		private void Weather(float dt)
 		{
 			bool wet = house.Wet;
-			float film = wet ? dt / Mathf.Max(0.5f, Mod.WetFilmSeconds.Value) : -dt / 6f;
+			// Heavier rain wets the glass faster: WetFilmSeconds is for steady rain.
+			float film = wet ? dt * Mathf.Lerp(0.6f, 2f, rain) / Mathf.Max(0.5f, Mod.WetFilmSeconds.Value) : -dt / 6f;
 			float regrime = dt / (wet ? 25f : 120f);
 			for (int i = 0; i < water.Length; i++)
 			{
@@ -207,7 +276,7 @@ namespace WindshieldFramework
 				return;
 			}
 			// Droplets: a few new ones each redraw, one or two pixels across.
-			int n = Mathf.RoundToInt(dt * 60f * (house.Car != null && house.Car.rb != null ? 1f + Mathf.Clamp01(house.Car.rb.linearVelocity.magnitude / 60f) : 1f));
+			int n = Mathf.RoundToInt(dt * 60f * (0.5f + 1.5f * rain));
 			int s = GlassLook.Size;
 			for (int k = 0; k < n; k++)
 			{
