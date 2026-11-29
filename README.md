@@ -58,7 +58,6 @@ All in `BepInEx/config/halfgrip.windshield.cfg`, created the first time the game
 - The glass comes back at the start of every race.
 - If your `.cfg` still has the old `GlassOpacity` default (0.67), it's moved to the new 0.54 for you. A value you set yourself is kept.
 - It changes nothing in your save.
-- The C# namespace is still `WindshieldFramework`, from the mod's old name, so mods built on it keep working.
 
 ## For modders
 

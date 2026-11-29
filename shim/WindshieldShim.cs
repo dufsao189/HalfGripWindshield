@@ -9,7 +9,7 @@ using System;
 using System.Reflection;
 using UnityEngine;
 
-namespace WindshieldFramework.Shim
+namespace HalfGripWindshield.Shim
 {
 	/// <summary>
 	/// The player car's windows. Pane ids: "windshield", "rear", "front_left", "front_right", "rear_left", "rear_right".
@@ -95,7 +95,7 @@ namespace WindshieldFramework.Shim
 				looked = true;
 				foreach (Assembly a in AppDomain.CurrentDomain.GetAssemblies())
 				{
-					Type t = a.GetType("WindshieldFramework.Api", false);
+					Type t = a.GetType("HalfGripWindshield.Api", false);
 					if (t == null)
 					{
 						continue;

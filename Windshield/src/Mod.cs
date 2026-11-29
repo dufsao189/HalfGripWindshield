@@ -3,7 +3,7 @@ using BepInEx.Logging;
 using HalfGripTools;
 using UnityEngine;
 
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	public class Mod : HalfGripMod
 	{
@@ -43,7 +43,7 @@ namespace WindshieldFramework
 				GlassOpacity.Value = 0.54f;
 				Log.LogInfo("Windshield: GlassOpacity moved from the old default 0.67 to the new 0.54");
 			}
-			WiperMode = ctx.Config.Bind("Wipers", "Mode", WindshieldFramework.WiperMode.Auto, "Auto: the windshield wipers run by themselves in rain and snow, and the wiper key switches them. Manual: only the key does. Off: no wipers.");
+			WiperMode = ctx.Config.Bind("Wipers", "Mode", HalfGripWindshield.WiperMode.Auto, "Auto: the windshield wipers run by themselves in rain and snow, and the wiper key switches them. Manual: only the key does. Off: no wipers.");
 			WiperKey = ctx.Config.Bind("Wipers", "Key", KeyCode.V, "Switches the wipers on and off.");
 			WetOpacity = ctx.Config.Bind("Wipers", "WetOpacity", 0.5f, "How solid the water on an unwiped windshield gets in rain or snow (0 to 1).");
 			WetFilmSeconds = ctx.Config.Bind("Wipers", "WetFilmSeconds", 8f, "Seconds of rain for wiped glass to be covered in water again.");

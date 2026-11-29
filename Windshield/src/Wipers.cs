@@ -1,7 +1,7 @@
 using HalfGripTools;
 using UnityEngine;
 
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	internal enum WiperMode
 	{

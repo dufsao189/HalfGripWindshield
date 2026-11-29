@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	/// <summary>
 	/// A window crank on a front door. What you see is a small 3D crank on the door card, in the round recess the game's door

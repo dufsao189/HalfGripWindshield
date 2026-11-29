@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	/// <summary>
 	/// The framework's own glass, the same on every pane of every body. The game's glass material is all but clear, so a pane you

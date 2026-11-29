@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	// Sounds and effects, all made in code: the mod ships no asset files. (Glass texture: GlassLook.cs.)
 	internal static class Sfx

@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	/// <summary>
 	/// Watches one registered throwable: a cockpit object the player carries (a game <see cref="FallingObject"/>). When it gets out

@@ -1,7 +1,7 @@
 using HarmonyLib;
 using UnityEngine;
 
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	// Every shot the player fires goes through Gun.FireRay, from the camera inside the car, so it passes through the car's own
 	// glass first. Any pane still standing on its way breaks, and costs the car ShatterDamage: the driver did it.

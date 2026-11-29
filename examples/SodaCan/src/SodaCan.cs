@@ -7,7 +7,7 @@
 //   2. Windshield.RegisterThrowable(...) on it, saying which ways out it may take.
 //   3. The callback: hide the cockpit object and make whatever happens outside the car.
 using UnityEngine;
-using WindshieldFramework.Shim;
+using HalfGripWindshield.Shim;
 
 namespace SodaCanExample
 {

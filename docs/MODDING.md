@@ -11,7 +11,7 @@ You need to know how to make a HalfGripTools source mod. If you've never made on
 3. Make a cockpit object the hand can carry (a `FallingObject`), and register it:
 
 ```csharp
-using WindshieldFramework.Shim;
+using HalfGripWindshield.Shim;
 
 Windshield.RegisterThrowable(myThing, "side,toss", 0f, (pane, at, velocity) =>
 {
@@ -88,7 +88,7 @@ Against closed glass the item knocks back into the cockpit with a thunk. Mix rou
 
 ## The rest of the API
 
-All on `Windshield` (namespace `WindshieldFramework.Shim`). Pane ids: `windshield`, `rear`, `front_left`, `front_right`, `rear_left`, `rear_right`.
+All on `Windshield` (namespace `HalfGripWindshield.Shim`). Pane ids: `windshield`, `rear`, `front_left`, `front_right`, `rear_left`, `rear_right`.
 
 | Call | |
 |---|---|

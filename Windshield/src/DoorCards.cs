@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	/// <summary>
 	/// Where the game's door cards have their window winder: a lever printed in a round recess, below the window. Baked from the

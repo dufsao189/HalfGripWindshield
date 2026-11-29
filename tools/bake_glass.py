@@ -25,7 +25,7 @@ f=lambda a: ", ".join(f"{x:.6g}f" for x in np.ravel(a))
 lines=["// Generated from the game's files (Half Grip Demo 0.419) by tools/bake_glass.py. Do not edit by hand.",
 "// The stock glass meshes are not readable at runtime, so their triangles are copied here. Each is matched by name, vertex",
 "// count and bounds; a glass mesh the framework cannot match is read live if it is readable (a mod's own body, say).",
-"namespace WindshieldFramework","{","\tinternal static class BakedGlass","\t{",
+"namespace HalfGripWindshield","{","\tinternal static class BakedGlass","\t{",
 "\t\tinternal sealed class Entry","\t\t{","\t\t\tpublic string Name; public int VertexCount; public float[] Center; public float[] Extent;","\t\t\tpublic float[] Vertices; public float[] Uvs; public int[] Triangles;","\t\t}","",
 "\t\tpublic static readonly Entry[] All =","\t\t{"]
 for (n,cnt,c,e,V,UV,T) in entries:

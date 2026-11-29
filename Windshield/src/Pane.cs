@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	/// <summary>
 	/// One pane of the player's glass: the windshield, the rear window or one of the four side windows. It is drawn by its own

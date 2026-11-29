@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using HalfGripTools;
 using UnityEngine;
 
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	/// <summary>
 	/// The player car's glass, split into panes. One lives on the player car in a race. It hides the car's own single glass

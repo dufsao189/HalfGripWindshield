@@ -1,7 +1,7 @@
 // Generated from the game's files (Half Grip Demo 0.419) by tools/bake_glass.py. Do not edit by hand.
 // The stock glass meshes are not readable at runtime, so their triangles are copied here. Each is matched by name, vertex
 // count and bounds; a glass mesh the framework cannot match is read live if it is readable (a mod's own body, say).
-namespace WindshieldFramework
+namespace HalfGripWindshield
 {
 	internal static class BakedGlass
 	{
