@@ -20,18 +20,50 @@ namespace WindshieldFramework
 			{
 				if (material == null)
 				{
-					Shader shader = Shader.Find("Sprites/Default");
-					material = new Material(shader)
-					{
-						name = "Windshield glass",
-						hideFlags = HideFlags.HideAndDontSave,
-						mainTexture = Texture(),
-						// Drawn after the opaque car and world, like the game's own glass.
-						renderQueue = 3000
-					};
-					material.color = Color.white;
+					Prepare(null);
 				}
 				return material;
+			}
+		}
+
+		/// <summary>
+		/// Makes the material from the game's own glass material when there is one: it is already see-through and drawn in the
+		/// right order, so only its picture changes. Without one, a plain see-through sprite material.
+		/// </summary>
+		public static void Prepare(Material gameGlass)
+		{
+			if (material != null)
+			{
+				return;
+			}
+			Texture2D tex = Texture();
+			if (gameGlass != null)
+			{
+				material = new Material(gameGlass) { name = "Windshield glass", hideFlags = HideFlags.HideAndDontSave };
+				foreach (string t in new[] { "_BaseMap", "_MainTex" })
+				{
+					if (material.HasProperty(t))
+					{
+						material.SetTexture(t, tex);
+						material.SetTextureScale(t, Vector2.one);
+						material.SetTextureOffset(t, Vector2.zero);
+					}
+				}
+				foreach (string c in new[] { "_BaseColor", "_Color" })
+				{
+					if (material.HasProperty(c))
+					{
+						material.SetColor(c, Color.white);
+					}
+				}
+				if (Mod.DumpInfo.Value)
+				{
+					Mod.Log.LogInfo($"Windshield: glass drawn with the game's '{gameGlass.name}' ({gameGlass.shader.name}, queue {gameGlass.renderQueue}) and the framework's texture");
+				}
+			}
+			else
+			{
+				material = new Material(Shader.Find("Sprites/Default")) { name = "Windshield glass", hideFlags = HideFlags.HideAndDontSave, mainTexture = tex, renderQueue = 3000 };
 			}
 		}
 

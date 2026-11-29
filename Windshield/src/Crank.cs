@@ -28,7 +28,6 @@ namespace WindshieldFramework
 		private GameObject patch;
 		private Mesh patchMesh;
 
-		private float lastHand;
 		private bool haveLast;
 		private float sinceClick;
 
@@ -156,7 +155,7 @@ namespace WindshieldFramework
 			{
 				return;
 			}
-			rotor.localRotation = Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg);
+			rotor.localRotation = Quaternion.Euler(0f, 0f, turned * Mathf.Rad2Deg);
 			bool show = Place();
 			if (hit.enabled != show && !IsGrabbed)
 			{
@@ -164,45 +163,62 @@ namespace WindshieldFramework
 			}
 		}
 
-		// Puts the handle over the crank on the screen, as big as the crank looks. False when the crank is off the screen.
-		private bool Place()
+		// How far the crank has turned (radians), as drawn.
+		private float turned;
+		// The boss on the cockpit plane, this frame.
+		private Vector2 bossOnPlane;
+
+		/// <summary>The knob's centre in the 3D crank's space, with the crank turned <paramref name="angle"/>.</summary>
+		private Vector3 KnobLocal(float angle) => Quaternion.Euler(0f, 0f, angle * Mathf.Rad2Deg) * knob.localPosition;
+
+		/// <summary>
+		/// Where a world point shows on the cockpit plane. The two cameras render at different sizes, so the point goes from one to
+		/// the other by its place in the view (0 to 1), not by pixels.
+		/// </summary>
+		private bool ToPlane(Vector3 world, out Vector2 onPlane, out Vector3 viewport)
 		{
-			Vector3 bossScreen = house.WorldCamera.WorldToScreenPoint(model.transform.position);
-			float margin = Screen.height * 0.02f;
-			if (bossScreen.z <= 0f || bossScreen.x < margin || bossScreen.x > Screen.width - margin || bossScreen.y < margin || bossScreen.y > Screen.height - margin)
+			onPlane = Vector2.zero;
+			viewport = house.WorldCamera.WorldToViewportPoint(world);
+			if (viewport.z <= 0f)
 			{
 				return false;
 			}
+			Ray ray = house.InteriorCamera.ViewportPointToRay(viewport);
 			Transform interior = house.Interior;
 			var plane = new Plane(interior.forward, interior.TransformPoint(new Vector3(0f, 0f, PlaneZ)));
-			if (!OnPlane(plane, bossScreen, out Vector3 bossPlane))
+			if (!plane.Raycast(ray, out float d))
 			{
 				return false;
 			}
-			// The arm's full reach, whichever way it points now: from the boss to the knob, and to where the knob was at rest.
-			float reach = 0.3f;
-			Vector3 knobScreen = house.WorldCamera.WorldToScreenPoint(knob.position);
-			if (knobScreen.z > 0f && OnPlane(plane, knobScreen, out Vector3 knobPlane))
-			{
-				reach = (WorldToPlane(knobPlane) - WorldToPlane(bossPlane)).magnitude;
-			}
-			hit.radius = Mathf.Clamp(reach * 1.15f, 0.15f, 3f);
-			position = WorldToPlane(bossPlane);
-			prevPosition = position;
-			ApplyPose();
+			onPlane = WorldToPlane(ray.GetPoint(d));
 			return true;
 		}
 
-		private bool OnPlane(Plane plane, Vector3 screen, out Vector3 world)
+		private bool KnobOnPlane(float angle, out Vector2 onPlane) => ToPlane(model.transform.TransformPoint(KnobLocal(angle)), out onPlane, out _);
+
+		// Puts the grab handle on the black knob, as big as the knob looks. False when the crank is out of view.
+		private bool Place()
 		{
-			Ray ray = house.InteriorCamera.ScreenPointToRay(screen);
-			if (plane.Raycast(ray, out float d))
+			if (!ToPlane(model.transform.position, out bossOnPlane, out Vector3 view) || view.x < 0.02f || view.x > 0.98f || view.y < 0.02f || view.y > 0.98f)
 			{
-				world = ray.GetPoint(d);
-				return true;
+				return false;
 			}
-			world = Vector3.zero;
-			return false;
+			if (!KnobOnPlane(turned, out Vector2 knobAt))
+			{
+				return false;
+			}
+			// The knob's size on the plane: its centre to a point on its rim.
+			float size = 0.2f;
+			Vector3 rim = model.transform.TransformPoint(KnobLocal(turned) + Vector3.right * 0.03f);
+			if (ToPlane(rim, out Vector2 rimAt, out _))
+			{
+				size = (rimAt - knobAt).magnitude;
+			}
+			hit.radius = Mathf.Clamp(size * 2f, 0.12f, 1.5f);
+			position = knobAt;
+			prevPosition = knobAt;
+			ApplyPose();
+			return true;
 		}
 
 		protected override void OnGrab()
@@ -220,6 +236,21 @@ namespace WindshieldFramework
 			Turn();
 		}
 
+		// The angle of the knob round the boss on the cockpit plane, with the crank turned this far.
+		private bool KnobAngle(float crankAngle, out float onPlane)
+		{
+			onPlane = 0f;
+			if (!KnobOnPlane(crankAngle, out Vector2 k))
+			{
+				return false;
+			}
+			Vector2 arm = k - bossOnPlane;
+			onPlane = Mathf.Atan2(arm.y, arm.x);
+			return true;
+		}
+
+		// While held, the crank turns so the knob stays under the hand: the door is seen at an angle, so the knob goes round an
+		// ellipse on the screen, and the crank angle that puts it nearest the hand is found by a few steps of Newton's method.
 		private void Turn()
 		{
 			velocity = Vector2.zero;
@@ -229,39 +260,65 @@ namespace WindshieldFramework
 				haveLast = false;
 				return;
 			}
-			Vector2 arm = constrainedPoint - position;
-			if (arm.magnitude < Mathf.Max(0.03f, hit.radius * 0.15f))
+			Vector2 hand = constrainedPoint - bossOnPlane;
+			if (hand.magnitude < Mathf.Max(0.03f, hit.radius * 0.3f))
 			{
 				return;
 			}
-			float now = Mathf.Atan2(arm.y, arm.x);
-			if (haveLast)
+			float target = Mathf.Atan2(hand.y, hand.x);
+			float before = turned;
+			float a = turned;
+			for (int i = 0; i < 4; i++)
 			{
-				float delta = InteriorMath.DeltaAngleRad(lastHand, now);
-				angle += delta;
-				if (!pane.Shattered && pane.Open < 1f)
+				if (!KnobAngle(a, out float now) || !KnobAngle(a + 0.05f, out float ahead))
 				{
-					float turns = Mathf.Max(0.1f, Mod.CrankTurns.Value);
-					bool wasOpen = pane.IsOpen;
-					pane.SetOpen(pane.Open + Mathf.Abs(delta) / (2f * Mathf.PI * turns));
-					sinceClick += Mathf.Abs(delta);
-					if (sinceClick >= Mathf.PI / 2f)
-					{
-						sinceClick = 0f;
-						SoundController.PlaySound2D(Sfx.Click, gameObject, 0.5f);
-					}
-					if (!wasOpen && pane.IsOpen)
-					{
-						if (Mod.DumpInfo.Value)
-						{
-							Mod.Log.LogInfo($"Windshield: {pane.Id} wound down far enough to throw through");
-						}
-						Api.RaiseOpened(pane.Id);
-					}
+					break;
+				}
+				float error = InteriorMath.DeltaAngleRad(now, target);
+				float slope = InteriorMath.DeltaAngleRad(now, ahead) / 0.05f;
+				if (Mathf.Abs(slope) < 0.05f)
+				{
+					break;
+				}
+				a += Mathf.Clamp(error / slope, -0.6f, 0.6f);
+				if (Mathf.Abs(error) < 0.01f)
+				{
+					break;
 				}
 			}
-			lastHand = now;
-			haveLast = true;
+			float delta = a - before;
+			turned = a;
+			angle = 0f;
+			if (KnobOnPlane(turned, out Vector2 knobAt))
+			{
+				position = knobAt;
+			}
+			if (!haveLast)
+			{
+				// The first step of a grab only catches the knob up to the hand.
+				haveLast = true;
+				return;
+			}
+			if (!pane.Shattered && pane.Open < 1f && Mathf.Abs(delta) > 0f)
+			{
+				float turns = Mathf.Max(0.1f, Mod.CrankTurns.Value);
+				bool wasOpen = pane.IsOpen;
+				pane.SetOpen(pane.Open + Mathf.Abs(delta) / (2f * Mathf.PI * turns));
+				sinceClick += Mathf.Abs(delta);
+				if (sinceClick >= Mathf.PI / 2f)
+				{
+					sinceClick = 0f;
+					SoundController.PlaySound2D(Sfx.Click, gameObject, 0.5f);
+				}
+				if (!wasOpen && pane.IsOpen)
+				{
+					if (Mod.DumpInfo.Value)
+					{
+						Mod.Log.LogInfo($"Windshield: {pane.Id} wound down far enough to throw through");
+					}
+					Api.RaiseOpened(pane.Id);
+				}
+			}
 		}
 
 		private void OnDestroy()

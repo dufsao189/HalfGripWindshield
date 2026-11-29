@@ -110,10 +110,7 @@ namespace WindshieldFramework
 			}
 			gameWantsGlass = glass.enabled;
 			glass.enabled = false;
-			foreach (Pane p in Panes)
-			{
-				p.SetVisible(gameWantsGlass);
-			}
+			GlassLook.Prepare(glass.sharedMaterial);
 
 			// Cranks go on the front doors, the ones the driver can reach and see.
 			foreach (Pane p in Panes)
@@ -159,7 +156,10 @@ namespace WindshieldFramework
 			}
 		}
 
-		/// <summary>The game asked for the glass to be shown or hidden (its camera modes do). The panes follow; the car's own mesh stays off.</summary>
+		/// <summary>
+		/// The game shows or hides the car's glass (it hides it in the cockpit view, where it has no windows to look through). The
+		/// panes are the windows now, so they stay: the game's choice is only remembered, to give its glass back when we go.
+		/// </summary>
 		internal void GameSetGlass(MeshRenderer renderer, bool show)
 		{
 			if (renderer != glass)
@@ -168,17 +168,13 @@ namespace WindshieldFramework
 			}
 			gameWantsGlass = show;
 			glass.enabled = false;
-			foreach (Pane p in Panes)
-			{
-				p.SetVisible(show);
-			}
 		}
 
 		private void LateUpdate()
 		{
 			if (glass != null && glass.enabled)
 			{
-				// Something turned the car's own glass back on: take that as "show the glass".
+				// The game turned its own glass back on (leaving the cockpit view): it stays off under the panes.
 				GameSetGlass(glass, true);
 			}
 			if (Time.unscaledTime >= checkAt)
@@ -222,14 +218,14 @@ namespace WindshieldFramework
 			return best;
 		}
 
-		/// <summary>The side window (or, with <paramref name="front"/>, the windshield) whose opening a point on the screen looks out through, or null.</summary>
-		public Pane OpeningAt(Vector2 screen, bool sides, bool front)
+		/// <summary>The side window (or, with <paramref name="front"/>, the windshield) whose opening a point of the view (viewport, 0 to 1) looks out through, or null.</summary>
+		public Pane OpeningAt(Vector2 viewport, bool sides, bool front)
 		{
 			if (WorldCamera == null)
 			{
 				return null;
 			}
-			Ray ray = WorldCamera.ScreenPointToRay(screen);
+			Ray ray = WorldCamera.ViewportPointToRay(viewport);
 			Pane best = null;
 			float bestD = float.MaxValue;
 			foreach (Pane p in Panes)

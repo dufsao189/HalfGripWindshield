@@ -73,7 +73,8 @@ namespace WindshieldFramework
 			{
 				return;
 			}
-			Vector3 screen = house.InteriorCamera.WorldToScreenPoint(Item.transform.position);
+			// Viewport coordinates: the cockpit and world cameras render at different sizes.
+			Vector3 screen = house.InteriorCamera.WorldToViewportPoint(Item.transform.position);
 			float speed = Item.velocity.magnitude;
 			Pane rear = house.Find(Pane.Rear);
 
@@ -89,7 +90,7 @@ namespace WindshieldFramework
 			}
 
 			// Over the shoulder: off the top of the screen, going up fast
-			if ((Routes & Route.Toss) != 0 && screen.y > Screen.height && Item.velocity.y > 0f)
+			if ((Routes & Route.Toss) != 0 && screen.y > 1f && Item.velocity.y > 0f)
 			{
 				if (Item.velocity.y >= Mod.TossSpeed.Value)
 				{
@@ -141,8 +142,8 @@ namespace WindshieldFramework
 				return false;
 			}
 			Bounds b = mirror.bounds;
-			Vector3 a = house.InteriorCamera.WorldToScreenPoint(b.min);
-			Vector3 c = house.InteriorCamera.WorldToScreenPoint(b.max);
+			Vector3 a = house.InteriorCamera.WorldToViewportPoint(b.min);
+			Vector3 c = house.InteriorCamera.WorldToViewportPoint(b.max);
 			return screen.x >= Mathf.Min(a.x, c.x) && screen.x <= Mathf.Max(a.x, c.x) && screen.y >= Mathf.Min(a.y, c.y) && screen.y <= Mathf.Max(a.y, c.y);
 		}
 
