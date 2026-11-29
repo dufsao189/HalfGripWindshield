@@ -1,4 +1,4 @@
-# Half Grip Windshield Framework
+# Half Grip: Windshield Framework
 
 <img src="Windshield/icon.png" width="96" align="right" alt="Windshield Framework icon">
 
