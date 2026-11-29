@@ -1,0 +1,10 @@
+{
+  "id": "windshield",
+  "name": "Windshield Framework",
+  "version": "0.1.0",
+  "author": "dufsao189",
+  "description": "Every window of your car is real glass: shoot it out (5 HP when you do it to yourself), wind the front windows down with the door cranks, and let other mods throw things out of the openings.",
+  "requires": [],
+  "gameVersion": "0.419",
+  "tools": "1.0.6"
+}

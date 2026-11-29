@@ -1,0 +1,82 @@
+using BepInEx.Configuration;
+using BepInEx.Logging;
+using HalfGripTools;
+using UnityEngine;
+
+namespace WindshieldFramework
+{
+	public class Mod : HalfGripMod
+	{
+		internal static ManualLogSource Log;
+
+		internal static ConfigEntry<float> ShatterDamage;
+		internal static ConfigEntry<bool> PlayerShotsShatter;
+		internal static ConfigEntry<bool> EnemyShotsShatter;
+		internal static ConfigEntry<float> CrankTurns;
+		internal static ConfigEntry<float> OpenEnough;
+		internal static ConfigEntry<float> TossSpeed;
+		internal static ConfigEntry<float> MirrorMaxSpeed;
+		internal static ConfigEntry<bool> DumpInfo;
+
+		private static GameObject runner;
+
+		public override void Load(ModContext ctx)
+		{
+			Log = ctx.Log;
+
+			ShatterDamage = ctx.Config.Bind("Glass", "ShatterDamage", 5f, "Health your car loses for each of its own windows you shoot out. Windows broken by anything else (enemy fire) cost nothing extra.");
+			PlayerShotsShatter = ctx.Config.Bind("Glass", "PlayerShotsShatter", true, "Your own shots break the glass they pass through, the windshield included.");
+			EnemyShotsShatter = ctx.Config.Bind("Glass", "EnemyShotsShatter", true, "Enemy bullets that hit your car's glass break it.");
+			CrankTurns = ctx.Config.Bind("Windows", "CrankTurns", 2f, "Full turns of a door crank to wind its window all the way down. Either direction winds it down.");
+			OpenEnough = ctx.Config.Bind("Windows", "OpenEnough", 0.75f, "How far down (0 to 1) a side window must be before things fit through it.");
+			TossSpeed = ctx.Config.Bind("Throwing", "TossSpeed", 8f, "How fast (cockpit units a second, upwards) a throwable must leave the top of the screen to go over your shoulder and out of the rear window.");
+			MirrorMaxSpeed = ctx.Config.Bind("Throwing", "MirrorMaxSpeed", 2.5f, "Let go of a throwable on the rear-view mirror slower than this and it drops out of the rear window. Faster, it bounces off.");
+			DumpInfo = ctx.Config.Bind("Debug", "DumpInfo", true, "Write the panes found, cranks, throws and breaks to the BepInEx log.");
+
+			ctx.PatchAll();
+
+			// The player car turns up with each race scene. A small object that outlives scene loads puts the glasshouse on it.
+			runner = new GameObject("Windshield Framework");
+			Object.DontDestroyOnLoad(runner);
+			runner.AddComponent<Runner>();
+		}
+
+		public override void Unload()
+		{
+			if (runner != null)
+			{
+				Object.Destroy(runner);
+			}
+			foreach (Glasshouse g in Object.FindObjectsByType<Glasshouse>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+			{
+				g.Remove();
+			}
+		}
+
+		private class Runner : MonoBehaviour
+		{
+			private float next;
+
+			private void Update()
+			{
+				if (Time.unscaledTime < next)
+				{
+					return;
+				}
+				next = Time.unscaledTime + 0.5f;
+				if (Glasshouse.Current == null)
+				{
+					try
+					{
+						Glasshouse.Ensure();
+					}
+					catch (System.Exception e)
+					{
+						Log.LogWarning("Windshield: could not fit the glass: " + e);
+						next = Time.unscaledTime + 10f;
+					}
+				}
+			}
+		}
+	}
+}
