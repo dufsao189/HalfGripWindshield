@@ -72,6 +72,7 @@ namespace WindshieldFramework
 			var px = new Color32[Size * Size];
 			var rng = new System.Random(4163360);
 			float tint = Mathf.Clamp01(Mod.GlassTint.Value);
+			float opacity = Mathf.Clamp01(Mod.GlassOpacity.Value);
 			for (int y = 0; y < Size; y++)
 			{
 				for (int x = 0; x < Size; x++)
@@ -109,6 +110,7 @@ namespace WindshieldFramework
 						b = 255;
 						a = Mathf.Max(a, Mathf.Abs(d - 40f) < 3f ? 95 : 70);
 					}
+					a *= opacity;
 					px[y * Size + x] = new Color32((byte)r, (byte)g, (byte)b, (byte)Mathf.Clamp(a, 0, 255));
 				}
 			}

@@ -25,6 +25,7 @@ You need [BepInEx 5](https://github.com/BepInEx/BepInEx) and [HalfGripTools](htt
 | Glass / ShatterDamage | 5 | HP lost for each of your own windows you shoot out |
 | Glass / GlassTexture | true | The framework's visible glass on every pane |
 | Glass / GlassTint | 0.18 | How strong its tint is in the middle of a pane |
+| Glass / GlassOpacity | 0.67 | How solid the whole glass is, grime and reflections included (0 clear to 1) |
 | Glass / PlayerShotsShatter | true | Your shots break the glass they pass through |
 | Glass / EnemyShotsShatter | true | Enemy bullets break the glass they hit |
 | Windows / CrankTurns | 2 | Turns to wind a window fully down |

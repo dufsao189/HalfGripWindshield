@@ -12,6 +12,7 @@ namespace WindshieldFramework
 		internal static ConfigEntry<float> ShatterDamage;
 		internal static ConfigEntry<bool> GlassTexture;
 		internal static ConfigEntry<float> GlassTint;
+		internal static ConfigEntry<float> GlassOpacity;
 		internal static ConfigEntry<bool> PlayerShotsShatter;
 		internal static ConfigEntry<bool> EnemyShotsShatter;
 		internal static ConfigEntry<float> CrankTurns;
@@ -29,6 +30,7 @@ namespace WindshieldFramework
 			ShatterDamage = ctx.Config.Bind("Glass", "ShatterDamage", 5f, "Health your car loses for each of its own windows you shoot out. Windows broken by anything else (enemy fire) cost nothing extra.");
 			GlassTexture = ctx.Config.Bind("Glass", "GlassTexture", true, "Draw every pane with the framework's own glass (a tint, reflections and grime) so you can see it. Off: the game's own, nearly clear glass.");
 			GlassTint = ctx.Config.Bind("Glass", "GlassTint", 0.18f, "How strong the framework glass's tint is in the clear middle of a pane (0 to 1).");
+			GlassOpacity = ctx.Config.Bind("Glass", "GlassOpacity", 0.67f, "How solid the whole framework glass is, tint, reflections and grime together (0 clear to 1). 0.67 is a third clearer than the texture as drawn.");
 			PlayerShotsShatter = ctx.Config.Bind("Glass", "PlayerShotsShatter", true, "Your own shots break the glass they pass through, the windshield included.");
 			EnemyShotsShatter = ctx.Config.Bind("Glass", "EnemyShotsShatter", true, "Enemy bullets that hit your car's glass break it.");
 			CrankTurns = ctx.Config.Bind("Windows", "CrankTurns", 2f, "Full turns of a door crank to wind its window all the way down. Either direction winds it down.");
