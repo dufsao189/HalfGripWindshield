@@ -204,6 +204,7 @@ namespace WindshieldFramework
 
 		private static Action<string, bool> shattered;
 		private static Action<string> opened;
+		private static Action<string> closed;
 
 		/// <summary>True in a race once the player car's glass has been split into panes.</summary>
 		public static bool Ready => Glasshouse.Current != null && Glasshouse.Current.Panes.Count > 0;
@@ -232,7 +233,7 @@ namespace WindshieldFramework
 		/// <summary>How far down a side window is wound, 0 to 1.</summary>
 		public static float GetOpen(string pane) => Get(pane)?.Open ?? 0f;
 
-		/// <summary>Winds a side window to <paramref name="amount"/> (0 closed, 1 down). Does nothing to the windshield or rear window.</summary>
+		/// <summary>Winds a side window to <paramref name="amount"/> (0 closed, 1 down), either way. Does nothing to the windshield or rear window.</summary>
 		public static void SetOpen(string pane, float amount)
 		{
 			Pane p = Get(pane);
@@ -243,6 +244,10 @@ namespace WindshieldFramework
 				if (!was && p.IsOpen)
 				{
 					RaiseOpened(p.Id);
+				}
+				else if (was && !p.IsOpen)
+				{
+					RaiseClosed(p.Id);
 				}
 			}
 		}
@@ -300,9 +305,16 @@ namespace WindshieldFramework
 
 		public static void OffOpened(Action<string> callback) => opened -= callback;
 
+		/// <summary>Called with the pane id when a side window is wound back up past the point things fit through.</summary>
+		public static void OnClosed(Action<string> callback) => closed += callback;
+
+		public static void OffClosed(Action<string> callback) => closed -= callback;
+
 		internal static void RaiseShattered(string pane, bool byPlayer) => Safe(() => shattered?.Invoke(pane, byPlayer));
 
 		internal static void RaiseOpened(string pane) => Safe(() => opened?.Invoke(pane));
+
+		internal static void RaiseClosed(string pane) => Safe(() => closed?.Invoke(pane));
 
 		private static void Safe(Action a)
 		{

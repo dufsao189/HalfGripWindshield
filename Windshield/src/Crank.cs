@@ -299,24 +299,43 @@ namespace WindshieldFramework
 				haveLast = true;
 				return;
 			}
-			if (!pane.Shattered && pane.Open < 1f && Mathf.Abs(delta) > 0f)
+			if (pane.Shattered || Mathf.Abs(delta) <= 0f)
 			{
-				float turns = Mathf.Max(0.1f, Mod.CrankTurns.Value);
-				bool wasOpen = pane.IsOpen;
-				pane.SetOpen(pane.Open + Mathf.Abs(delta) / (2f * Mathf.PI * turns));
-				sinceClick += Mathf.Abs(delta);
-				if (sinceClick >= Mathf.PI / 2f)
+				return;
+			}
+			// One way winds the window down, the other back up. Mirrored between the doors, so both feel the same: the knob going
+			// over the top towards the front of the car winds down.
+			float down = delta * pane.Side * (Mod.ReverseCranks.Value ? -1f : 1f);
+			float turns = Mathf.Max(0.1f, Mod.CrankTurns.Value);
+			float was = pane.Open;
+			float open = Mathf.Clamp01(was + down / (2f * Mathf.PI * turns));
+			if (Mathf.Approximately(open, was))
+			{
+				// Against the stop: fully up or fully down. The crank won't go further.
+				turned = before;
+				return;
+			}
+			bool wasOpen = pane.IsOpen;
+			pane.SetOpen(open);
+			sinceClick += Mathf.Abs(delta);
+			if (sinceClick >= Mathf.PI / 2f)
+			{
+				sinceClick = 0f;
+				SoundController.PlaySound2D(Sfx.Click, gameObject, 0.5f);
+			}
+			if (wasOpen != pane.IsOpen)
+			{
+				if (Mod.DumpInfo.Value)
 				{
-					sinceClick = 0f;
-					SoundController.PlaySound2D(Sfx.Click, gameObject, 0.5f);
+					Mod.Log.LogInfo($"Windshield: {pane.Id} wound {(pane.IsOpen ? "down far enough to throw through" : "back up, closed")}");
 				}
-				if (!wasOpen && pane.IsOpen)
+				if (pane.IsOpen)
 				{
-					if (Mod.DumpInfo.Value)
-					{
-						Mod.Log.LogInfo($"Windshield: {pane.Id} wound down far enough to throw through");
-					}
 					Api.RaiseOpened(pane.Id);
+				}
+				else
+				{
+					Api.RaiseClosed(pane.Id);
 				}
 			}
 		}

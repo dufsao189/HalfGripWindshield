@@ -71,7 +71,7 @@ It returns `false` if the framework isn't there.
 
 | Route | Open when | The player has to |
 |---|---|---|
-| `side` | a side window is wound down far enough (`OpenEnough`) or shot out | carry it over the open window and let go (with at least `minSpeed`) |
+| `side` | a side window is wound down far enough (`OpenEnough`) or shot out. The driver can wind it back up | carry it over the open window and let go (with at least `minSpeed`) |
 | `front` | the windshield is shot out | carry it over the windshield opening and let go |
 | `toss` | the rear window is shot out | fling it up off the top of the screen faster than `TossSpeed`: over the shoulder |
 | `mirror` | the rear window is shot out | let go of it gently (slower than `MirrorMaxSpeed`) on the rear-view mirror, which shakes with the car |
@@ -97,12 +97,13 @@ All on `Windshield` (namespace `WindshieldFramework.Shim`). Pane ids: `windshiel
 | `Panes()` | The pane ids this car has |
 | `IsOpen(pane)` | Broken, or wound down at least `OpenEnough` |
 | `IsShattered(pane)`, `GetOpen(pane)` | Broken; how far down a side window is (0 to 1) |
-| `SetOpen(pane, amount)` | Winds a side window (0 closed, 1 down). Does nothing to the windshield or rear window, which only open by breaking |
+| `SetOpen(pane, amount)` | Winds a side window down or up (0 closed, 1 down). Does nothing to the windshield or rear window, which only open by breaking |
 | `Shatter(pane, byPlayer)` | Breaks a pane. `byPlayer: true` charges the driver `ShatterDamage`. Pass `false` for anything that isn't the driver's own doing |
 | `OutsidePoint(pane, clearance, out position, out outward)` | A world point just outside a pane, and the direction out of it |
 | `UnregisterThrowable(item)` | Stops watching an item |
 | `OnShattered((pane, byPlayer) => ...)` / `OffShattered` | A pane broke |
 | `OnOpened(pane => ...)` / `OffOpened` | A side window was wound down far enough to throw through |
+| `OnClosed(pane => ...)` / `OffClosed` | A side window was wound back up past that point (framework 0.2.0 and newer) |
 
 ## Tips
 

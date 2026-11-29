@@ -16,6 +16,7 @@ namespace WindshieldFramework
 		internal static ConfigEntry<bool> PlayerShotsShatter;
 		internal static ConfigEntry<bool> EnemyShotsShatter;
 		internal static ConfigEntry<float> CrankTurns;
+		internal static ConfigEntry<bool> ReverseCranks;
 		internal static ConfigEntry<float> OpenEnough;
 		internal static ConfigEntry<float> TossSpeed;
 		internal static ConfigEntry<float> MirrorMaxSpeed;
@@ -33,7 +34,8 @@ namespace WindshieldFramework
 			GlassOpacity = ctx.Config.Bind("Glass", "GlassOpacity", 0.67f, "How solid the whole framework glass is, tint, reflections and grime together (0 clear to 1). 0.67 is a third clearer than the texture as drawn.");
 			PlayerShotsShatter = ctx.Config.Bind("Glass", "PlayerShotsShatter", true, "Your own shots break the glass they pass through, the windshield included.");
 			EnemyShotsShatter = ctx.Config.Bind("Glass", "EnemyShotsShatter", true, "Enemy bullets that hit your car's glass break it.");
-			CrankTurns = ctx.Config.Bind("Windows", "CrankTurns", 2f, "Full turns of a door crank to wind its window all the way down. Either direction winds it down.");
+			CrankTurns = ctx.Config.Bind("Windows", "CrankTurns", 2f, "Full turns of a door crank to wind its window all the way down (or back up).");
+			ReverseCranks = ctx.Config.Bind("Windows", "ReverseCranks", false, "Swap which way the cranks turn: on, the way that winds a window down winds it up instead.");
 			OpenEnough = ctx.Config.Bind("Windows", "OpenEnough", 0.75f, "How far down (0 to 1) a side window must be before things fit through it.");
 			TossSpeed = ctx.Config.Bind("Throwing", "TossSpeed", 8f, "How fast (cockpit units a second, upwards) a throwable must leave the top of the screen to go over your shoulder and out of the rear window.");
 			MirrorMaxSpeed = ctx.Config.Bind("Throwing", "MirrorMaxSpeed", 2.5f, "Let go of a throwable on the rear-view mirror slower than this and it drops out of the rear window. Faster, it bounces off.");

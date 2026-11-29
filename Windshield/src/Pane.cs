@@ -197,7 +197,7 @@ namespace WindshieldFramework
 		public void SetOpen(float amount)
 		{
 			amount = Mathf.Clamp01(amount);
-			if (Mathf.Approximately(amount, Open) && amount > 0f)
+			if (Mathf.Approximately(amount, Open) && mesh.vertexCount > 0 && amount > 0f && amount < 1f)
 			{
 				return;
 			}

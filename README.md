@@ -7,7 +7,7 @@ A mod for **Half Grip Demo** that turns your car's windows into real glass, and 
 - **Six panes:** the windshield, the rear window, and the front and rear side windows on each side. Each one breaks on its own.
 - **Glass you can see:** every pane has a faint tint, streaks of reflection and a little grime at the edges, on every body.
 - **Shoot it out:** your own shots break any glass they pass through, the windshield included. Each window you break yourself costs your car **5 HP**. Glass broken by enemy fire costs nothing extra, because the bullet already hurt you.
-- **Wind the front windows down:** each front door card has a crank below the window. Grab its black knob and turn it, either way: two turns winds the glass down into the door.
+- **Wind the front windows down, and back up:** each front door card has a crank below the window. Grab its black knob and turn it: one way winds the glass down into the door (two turns all the way), the other way winds it back up.
 
 On its own the framework gives you breakable, windable windows. Mods built on it give you things to throw out of them, for example [RCXD](https://github.com/dufsao189/HalfGripRCXD), a possessed RC car.
 
@@ -37,7 +37,8 @@ All in `BepInEx/config/halfgrip.windshield.cfg`, created the first time the game
 | Glass / GlassOpacity | 0.67 | How solid the whole glass is, grime and reflections included (0 is clear, 1 is solid) |
 | Glass / PlayerShotsShatter | true | Your shots break the glass they pass through |
 | Glass / EnemyShotsShatter | true | Enemy bullets break the glass they hit |
-| Windows / CrankTurns | 2 | Turns of a crank to wind a window all the way down |
+| Windows / CrankTurns | 2 | Turns of a crank to wind a window all the way down or up |
+| Windows / ReverseCranks | false | Swap which way winds down and which winds up |
 | Windows / OpenEnough | 0.75 | How far down a window must be before things fit through it |
 | Throwing / TossSpeed | 8 | How fast a thrown item must leave the top of the screen to go out of the rear window |
 | Throwing / MirrorMaxSpeed | 2.5 | Let go of an item on the rear-view mirror slower than this to drop it out of the rear window |

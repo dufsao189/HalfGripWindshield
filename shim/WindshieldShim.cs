@@ -79,6 +79,11 @@ namespace WindshieldFramework.Shim
 
 		public static void OffOpened(Action<string> onOpened) => Call("OffOpened", onOpened);
 
+		/// <summary>onClosed(paneId) when a side window is wound back up past the point things fit through. Framework 0.2.0+.</summary>
+		public static void OnClosed(Action<string> onClosed) => Call("OnClosed", onClosed);
+
+		public static void OffClosed(Action<string> onClosed) => Call("OffClosed", onClosed);
+
 		// --- plumbing ---
 
 		private static readonly object Missing = new object();

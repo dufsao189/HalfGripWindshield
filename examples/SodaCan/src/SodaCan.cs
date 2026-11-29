@@ -95,8 +95,10 @@ namespace SodaCanExample
 	/// <summary>1. The can in the cockpit. A FallingObject: the game's class for things the hand carries (like magazines).</summary>
 	internal class Can : FallingObject
 	{
-		// The cockpit is a flat plane in front of the interior camera; things on it live in their parent's local XY.
-		private const float PlaneZ = 0.6f;
+		// The cockpit is a flat plane in front of the interior camera; things on it live in their parent's local XY. Its sprites
+		// all have sorting order 0, so they are drawn by depth: the camera looks along +z, and the dash parts sit at about z 0.1
+		// to 0.6. At -0.3 the can is in front of all of them, so the shifter or an item can't hide it.
+		private const float PlaneZ = -0.3f;
 		private Vector3 rest;
 
 		public static Can Create(Camera interiorCamera)
@@ -107,8 +109,8 @@ namespace SodaCanExample
 			go.layer = interiorCamera.gameObject.layer;
 			go.transform.SetParent(cockpit, false);
 
-			// A rest spot on the dash, found from a point of the view (right of centre, near the bottom).
-			Ray ray = interiorCamera.ViewportPointToRay(new Vector3(0.62f, 0.22f, 0f));
+			// A rest spot on the dash, found from a point of the view (just right of centre, a third of the way up).
+			Ray ray = interiorCamera.ViewportPointToRay(new Vector3(0.55f, 0.33f, 0f));
 			var plane = new Plane(cockpit.forward, cockpit.TransformPoint(new Vector3(0f, 0f, PlaneZ)));
 			plane.Raycast(ray, out float d);
 			Vector3 rest = cockpit.InverseTransformPoint(ray.GetPoint(d));
@@ -117,7 +119,18 @@ namespace SodaCanExample
 			var art = new GameObject("Sprite");
 			art.layer = go.layer;
 			art.transform.SetParent(go.transform, false);
-			art.AddComponent<SpriteRenderer>().sprite = Picture();
+			var sprite = art.AddComponent<SpriteRenderer>();
+			sprite.sprite = Picture();
+			// Drawn and lit like the cockpit's own sprites: copy the material and sorting layer of one of them.
+			foreach (SpriteRenderer like in cockpit.GetComponentsInChildren<SpriteRenderer>())
+			{
+				if (like.sharedMaterial != null && like.gameObject.layer == go.layer)
+				{
+					sprite.sharedMaterial = like.sharedMaterial;
+					sprite.sortingLayerID = like.sortingLayerID;
+					break;
+				}
+			}
 
 			// What the hand can grab: a box the size of the sprite.
 			var hit = go.AddComponent<InteriorSquareCollider>();
