@@ -294,83 +294,38 @@ namespace WindshieldFramework
 			{
 				renderer.sharedMaterial = m;
 			}
-			if (stripRenderer != null && m != null)
-			{
-				stripRenderer.sharedMaterial = m;
-			}
+			Twin?.SetMaterial(m);
 		}
 
-		// The headliner strip: the glass carried on up past its top edge, seen only from the cockpit. The cockpit is the game's stock
-		// interior whatever the body, and its windshield opening can reach higher than a mod body's glass (the Dacia's): without the
-		// strip there's a band of no glass along the top of the view. The interior hides wherever the strip overshoots; from
-		// outside it would poke through the roof, so it's hidden there.
-		private GameObject strip;
-		private Mesh stripMesh;
-		private MeshRenderer stripRenderer;
+		// The cockpit twin. The cockpit is always the game's own interior for the car model, whatever body is fitted, and its window
+		// openings are cut for the model's stock glass. A mod body's glass (the Dacia's) can be smaller or lower, which leaves
+		// bands of no glass in the openings. So for a mod body the stock glass is split too, and its panes are drawn instead in
+		// the cockpit view, where they fit the openings exactly; outside, the body's own glass is drawn. The twin follows its pane
+		// in everything (winding, breaking, the windshield's live picture).
+		public Pane Twin { get; private set; }
+		private bool cockpitOnly;
 		private bool cockpit;
 
-		public void AddHeadlinerStrip(float metres)
+		public void SetTwin(Pane twin)
 		{
-			// Across the top edge of the glass: the corners within 5 cm of it.
-			float xa = float.MaxValue, xb = float.MinValue;
-			foreach (Vector3 c in car)
-			{
-				float u = Vector3.Dot(c, UpPane) - PlaneMin.y;
-				if (u >= PlaneSize.y - 0.05f)
-				{
-					float x = Vector3.Dot(c, Across) - PlaneMin.x;
-					xa = Mathf.Min(xa, x);
-					xb = Mathf.Max(xb, x);
-				}
-			}
-			if (xb - xa < 0.1f)
+			Twin = twin;
+			if (twin == null)
 			{
 				return;
 			}
-			const int cols = 12, rows = 3;
-			var v = new Vector3[(cols + 1) * (rows + 1)];
-			var uv = new Vector2[v.Length];
-			for (int r = 0; r <= rows; r++)
-			{
-				// From just below the top edge, so there's no seam, up past it.
-				float up = PlaneSize.y - 0.01f + (metres + 0.01f) * r / rows;
-				for (int k = 0; k <= cols; k++)
-				{
-					float x = Mathf.Lerp(xa, xb, k / (float)cols);
-					var p = PlanePoint(new Vector2(x, up), DepthAt(new Vector2(x, PlaneSize.y - 0.02f)));
-					v[r * (cols + 1) + k] = glass.InverseTransformPoint(carTransform.TransformPoint(p));
-					// The texture mirrored about the top edge, so the strip carries on the glass's own picture without a seam.
-					uv[r * (cols + 1) + k] = new Vector2(x / PlaneSize.x, Mathf.Max(0f, 2f - up / PlaneSize.y));
-				}
-			}
-			var tris = new int[cols * rows * 6];
-			int i = 0;
-			for (int r = 0; r < rows; r++)
-			{
-				for (int k = 0; k < cols; k++)
-				{
-					int a = r * (cols + 1) + k, b = a + 1, c = a + cols + 1, d = c + 1;
-					tris[i++] = a; tris[i++] = c; tris[i++] = b;
-					tris[i++] = b; tris[i++] = c; tris[i++] = d;
-				}
-			}
-			stripMesh = new Mesh { name = "Pane " + Id + " headliner strip", hideFlags = HideFlags.HideAndDontSave, vertices = v, uv = uv, triangles = tris };
-			stripMesh.RecalculateNormals();
-			stripMesh.RecalculateBounds();
-			strip = new GameObject("Pane " + Id + " headliner strip") { layer = go.layer };
-			strip.transform.SetParent(glass, false);
-			strip.AddComponent<MeshFilter>().sharedMesh = stripMesh;
-			stripRenderer = strip.AddComponent<MeshRenderer>();
-			stripRenderer.sharedMaterial = renderer.sharedMaterial;
-			stripRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+			twin.cockpitOnly = true;
+			twin.Windable = Windable;
+			twin.SetCockpit(cockpit);
+			twin.SetOpen(Open);
 			Refresh();
 		}
 
-		/// <summary>The view is the cockpit's (the game hides its own glass there).</summary>
+		/// <summary>The view is the cockpit's.</summary>
 		public void SetCockpit(bool inCockpit)
 		{
 			cockpit = inCockpit;
 			Refresh();
+			Twin?.SetCockpit(inCockpit);
 		}
 
 		public void Destroy()
@@ -383,14 +338,7 @@ namespace WindshieldFramework
 			{
 				Object.Destroy(mesh);
 			}
-			if (strip != null)
-			{
-				Object.Destroy(strip);
-			}
-			if (stripMesh != null)
-			{
-				Object.Destroy(stripMesh);
-			}
+			Twin?.Destroy();
 		}
 
 		/// <summary>The game shows or hides the glass as a whole (camera modes); a shattered or fully wound pane stays hidden.</summary>
@@ -398,17 +346,16 @@ namespace WindshieldFramework
 		{
 			visible = show;
 			Refresh();
+			Twin?.SetVisible(show);
 		}
 
 		private void Refresh()
 		{
 			if (renderer != null)
 			{
-				renderer.enabled = visible && !Shattered && !(Windable && Open >= 0.999f);
-			}
-			if (stripRenderer != null)
-			{
-				stripRenderer.enabled = visible && cockpit && !Shattered;
+				// With a twin, this pane is the outside view's; a twin is the cockpit's.
+				bool view = cockpitOnly ? cockpit : (Twin == null || !cockpit);
+				renderer.enabled = visible && view && !Shattered && !(Windable && Open >= 0.999f);
 			}
 		}
 
@@ -432,6 +379,7 @@ namespace WindshieldFramework
 			mesh.vertices = moved;
 			mesh.RecalculateBounds();
 			Refresh();
+			Twin?.SetOpen(amount);
 		}
 
 		private float SillAt(float z) => sillA + sillB * z;
@@ -445,6 +393,11 @@ namespace WindshieldFramework
 			}
 			Shattered = true;
 			Refresh();
+			if (Twin != null)
+			{
+				Twin.Shattered = true;
+				Twin.Refresh();
+			}
 			Fx.Shards(WorldCentre, carTransform.TransformDirection(Outward), Size());
 		}
 
@@ -470,7 +423,9 @@ namespace WindshieldFramework
 		public Vector3 SillMiddle => new Vector3(Centre.x, SillAt(Centre.z), Centre.z);
 
 		/// <summary>Distance along the ray to the opening (the pane as closed), or -1.</summary>
-		public float HitOpening(Ray ray) => Hit(ray, local);
+		public float HitOpening(Ray ray) => Nearest(Hit(ray, local), Twin != null ? Twin.HitOpening(ray) : -1f);
+
+		private static float Nearest(float a, float b) => a < 0f ? b : b < 0f ? a : Mathf.Min(a, b);
 
 		/// <summary>Distance along the ray to glass still standing, or -1.</summary>
 		public float HitGlass(Ray ray)
@@ -479,7 +434,7 @@ namespace WindshieldFramework
 			{
 				return -1f;
 			}
-			return Hit(ray, moved);
+			return Nearest(Hit(ray, moved), Twin != null ? Twin.HitGlass(ray) : -1f);
 		}
 
 		private float Hit(Ray ray, Vector3[] corners)

@@ -106,6 +106,7 @@ namespace WindshieldFramework
 				return;
 			}
 			MeshFilter filter = glass.GetComponent<MeshFilter>();
+			bool readLive = filter != null && filter.sharedMesh != null && filter.sharedMesh.isReadable;
 			if (filter == null || filter.sharedMesh == null || !GlassMesh.Read(filter.sharedMesh, out List<Vector3> vertices, out List<Vector2> uvs, out List<int> triangles))
 			{
 				Mod.Log.LogWarning($"Windshield: the glass mesh '{(filter && filter.sharedMesh ? filter.sharedMesh.name : "none")}' is not one this version knows and cannot be read, so its windows stay whole");
@@ -137,10 +138,9 @@ namespace WindshieldFramework
 			}
 			gameWantsGlass = glass.enabled;
 			glass.enabled = false;
-			Pane windshield = Find(Pane.Windshield);
-			if (windshield != null)
+			if (readLive)
 			{
-				windshield.AddHeadlinerStrip(0.5f);
+				AddCockpitTwins(filter.sharedMesh);
 			}
 			cameraSwitch = Object.FindFirstObjectByType<CameraSwitch>();
 			cockpitView = null;
@@ -170,6 +170,45 @@ namespace WindshieldFramework
 					names.Add($"{p.Id} at {p.Centre}");
 				}
 				Mod.Log.LogInfo($"Windshield: glass '{filter.sharedMesh.name}' split into {Panes.Count} panes: {string.Join(", ", names)}; {cranks.Count} cranks; wipers {(wipers != null ? "fitted" : "none")}; weather '{(Weather ? Weather.name : "none")}'{(Wet ? ", wet" : "")}{(Night ? ", night" : "")}; interior '{(Interior ? Interior.name : "none")}'");
+			}
+		}
+
+		// A mod body's glass, read live: the stock glass it stands in for is drawn in the cockpit view instead (see Pane.Twin).
+		private void AddCockpitTwins(Mesh bodyGlass)
+		{
+			if (!GlassMesh.Stock(bodyGlass.bounds, glass.gameObject.name, out List<Vector3> vertices, out List<Vector2> uvs, out List<int> triangles, out string stock))
+			{
+				if (Mod.DumpInfo.Value)
+				{
+					Mod.Log.LogInfo($"Windshield: no stock glass near '{bodyGlass.name}', so the cockpit shows the body's own");
+				}
+				return;
+			}
+			int n = 0;
+			foreach (KeyValuePair<string, List<int>> pane in GlassMesh.Split(vertices, triangles, glass.transform, transform))
+			{
+				Pane outside = Find(pane.Key);
+				if (outside == null)
+				{
+					continue;
+				}
+				var corners = new List<Vector3>();
+				var cornerUvs = new List<Vector2>();
+				foreach (int t in pane.Value)
+				{
+					for (int k = 0; k < 3; k++)
+					{
+						int v = triangles[t * 3 + k];
+						corners.Add(vertices[v]);
+						cornerUvs.Add(v < uvs.Count ? uvs[v] : Vector2.zero);
+					}
+				}
+				outside.SetTwin(new Pane(pane.Key, glass.transform, transform, glass.sharedMaterials, glass.gameObject.layer, corners, cornerUvs));
+				n++;
+			}
+			if (Mod.DumpInfo.Value)
+			{
+				Mod.Log.LogInfo($"Windshield: the cockpit view draws the stock glass ('{stock}') for {n} panes, to fit the interior's openings");
 			}
 		}
 
@@ -376,6 +415,50 @@ namespace WindshieldFramework
 				return true;
 			}
 			return false;
+		}
+
+		/// <summary>The baked stock glass whose bounds are nearest these (a mod body's glass on the same transform), if any is close.</summary>
+		public static bool Stock(Bounds bounds, string objectName, out List<Vector3> vertices, out List<Vector2> uvs, out List<int> triangles, out string name)
+		{
+			vertices = new List<Vector3>();
+			uvs = new List<Vector2>();
+			triangles = new List<int>();
+			name = null;
+			BakedGlass.Entry best = null;
+			float bestD = float.MaxValue;
+			// A body swaps the mesh on the stock glass's own object, so the stock mesh is the one named after it (when there is one).
+			bool byName = System.Array.Exists(BakedGlass.All, e => e.Name == objectName);
+			foreach (BakedGlass.Entry e in BakedGlass.All)
+			{
+				if (byName && e.Name != objectName)
+				{
+					continue;
+				}
+				var c = new Vector3(e.Center[0], e.Center[1], e.Center[2]);
+				var x = new Vector3(e.Extent[0], e.Extent[1], e.Extent[2]);
+				float d = ((bounds.center - c).magnitude + (bounds.extents - x).magnitude) / Mathf.Max(x.magnitude, 1e-6f);
+				if (d < bestD)
+				{
+					bestD = d;
+					best = e;
+				}
+			}
+			// Within half its size, all told: the same glasshouse, reshaped.
+			if (best == null || bestD > 0.5f)
+			{
+				return false;
+			}
+			for (int i = 0; i + 2 < best.Vertices.Length; i += 3)
+			{
+				vertices.Add(new Vector3(best.Vertices[i], best.Vertices[i + 1], best.Vertices[i + 2]));
+			}
+			for (int i = 0; i + 1 < best.Uvs.Length; i += 2)
+			{
+				uvs.Add(new Vector2(best.Uvs[i], best.Uvs[i + 1]));
+			}
+			triangles.AddRange(best.Triangles);
+			name = best.Name;
+			return true;
 		}
 
 		/// <summary>
