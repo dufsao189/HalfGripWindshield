@@ -10,3 +10,5 @@ Windshield Framework: a HalfGripTools source mod (id `windshield`) for Half Grip
 - Cranks: a 3D model (world layer) in the door card's printed-lever recess (baked in DoorCards.cs by tools/bake_doors.py, keyed by interior mesh Cube.009 vertex count: 384 InteriorCar1, 290 InteriorCar2), with a patch in the door's own material over the printed lever. The grabbable is an invisible interior handle re-placed and re-sized over it every LateUpdate (the game lerps both cameras' FOV with speed). Never anchor cockpit things to the screen.
 - Panes use GlassLook's procedural texture (Sprites/Default, planar UVs per pane) unless GlassTexture is off; the game's glass material is nearly invisible.
 - Do nothing while `Net.InRoom`.
+- The cockpit (InteriorCamera) and world (fpvCamera) cameras render at different sizes: pass points between them in viewport space, never screen pixels.
+- The game's CameraSwitch disables the glass renderers in the cockpit view; the panes ignore that and stay visible (user-tested 0.1.2: glass, cranks and winding all good).
