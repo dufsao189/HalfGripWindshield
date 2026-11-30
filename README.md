@@ -1,5 +1,8 @@
 # Half Grip: Windshield
 
+> [!IMPORTANT]
+> **This mod is retired and no longer maintained.** For working windows in your car, use **[Slap Pack](https://github.com/htubdawg/HalfGripSlapPack)** by htubdawg (window cranks, wipers, mirror, turn signals). [RCXD](https://github.com/dufsao189/HalfGripRCXD) 0.5.0 and newer throws its RC car out of Slap Pack's windows. Don't install Windshield and Slap Pack together: both rework the car's glass and wipers.
+
 <img src="Windshield/icon.png" width="96" align="right" alt="Windshield icon">
 
 A mod for **Half Grip Demo** that turns your car's windows into real glass, and a framework other mods use to throw things out of them.
